@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+/* Dark mode is driven by an explicit .dark class on <html>; when no class is
+   present we fall back to the OS preference via the media query below. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Brand blue, taken from the logo. No purple. */
+  --color-accent: #588df3;
+  --color-accent2: #3a6fe0;
+
+  /* Semantic tokens — values flip per theme via the CSS vars below. */
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+
+  /* Standardize every non-circular corner to 4px. rounded-full stays circular. */
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+}
+
+/* ---- Theme palettes ---------------------------------------------------- */
+/* Light is the default; .dark / .light let the user override; the media
+   query handles "system" mode when no class is set (avoids a flash). */
+:root,
+.light {
+  --bg-from: #eaf1fd;
+  --bg-via: #dee8fa;
+  --bg-to: #d2e0f6;
+  --surface: #ffffff;
+  --fg: #16233b;
+  --muted: rgba(22, 35, 59, 0.62);
+  --faint: rgba(22, 35, 59, 0.42);
+  --line: rgba(22, 35, 59, 0.12);
+  --hover: rgba(40, 90, 200, 0.08);
+}
+
+.dark {
+  --bg-from: #0f1626;
+  --bg-via: #0b1018;
+  --bg-to: #070b13;
+  --surface: #16213b;
+  --fg: #eaf0fb;
+  --muted: rgba(234, 240, 251, 0.56);
+  --faint: rgba(234, 240, 251, 0.38);
+  --line: rgba(234, 240, 251, 0.1);
+  --hover: rgba(234, 240, 251, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --bg-from: #0f1626;
+    --bg-via: #0b1018;
+    --bg-to: #070b13;
+    --surface: #16213b;
+    --fg: #eaf0fb;
+    --muted: rgba(234, 240, 251, 0.56);
+    --faint: rgba(234, 240, 251, 0.38);
+    --line: rgba(234, 240, 251, 0.1);
+    --hover: rgba(234, 240, 251, 0.08);
+  }
+}
+
+/* App-level chrome that's easier to keep as plain CSS than utility soup. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+body {
+  background: linear-gradient(
+    to bottom,
+    var(--bg-from),
+    var(--bg-via),
+    var(--bg-to)
+  );
+  color: var(--fg);
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Slim scrollbar for the channel list. */
+.di-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.di-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: 9999px;
+}
+.di-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---- Equalizer (sits behind the volume bar as a dimmed backdrop) ------- */
+@keyframes di-eq {
+  0%,
+  100% {
+    height: 12%;
+  }
+  50% {
+    height: 95%;
+  }
+}
+.eq-bg span {
+  flex: 1 1 0%;
+  align-self: flex-end;
+  height: 14%;
+  background: currentColor;
+  border-radius: 1px;
+  transition: height 0.25s ease;
+}
+.eq-bg.playing span {
+  animation: di-eq var(--dur, 1s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}

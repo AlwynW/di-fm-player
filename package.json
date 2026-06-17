@@ -1,0 +1,39 @@
+{
+  "name": "difm-player",
+  "version": "1.0.0",
+  "description": "Compact DI.FM stream player",
+  "main": "main.js",
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./dist/output.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./dist/output.css --watch",
+    "start": "npm run build:css && electron .",
+    "dev": "concurrently -k \"npm:watch:css\" \"electron .\"",
+    "pack": "npm run build:css && electron-builder --dir",
+    "dist": "npm run build:css && electron-builder"
+  },
+  "build": {
+    "appId": "agency.yondr.difm-player",
+    "productName": "DI.FM Player",
+    "files": ["main.js", "preload.js", "src/**/*", "dist/**/*"],
+    "win": {
+      "icon": "src/icons/icon.ico"
+    },
+    "mac": {
+      "icon": "src/icons/icon.icns",
+      "category": "public.app-category.music"
+    },
+    "linux": {
+      "icon": "src/icons/linux/icon-512.png",
+      "category": "Audio"
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.4",
+    "concurrently": "^9.1.2",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "tailwindcss": "^4.1.4"
+  }
+}
