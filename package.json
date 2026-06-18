@@ -1,7 +1,7 @@
 {
-  "name": "difm-player",
-  "version": "1.0.0",
-  "description": "Compact DI.FM stream player",
+  "name": "difm-player-unofficial",
+  "version": "1.0.1",
+  "description": "Compact (unofficial) DI.FM stream player",
   "main": "./out/main/index.js",
   "author": "",
   "license": "MIT",
@@ -13,8 +13,8 @@
     "dist": "npm run build && electron-builder"
   },
   "build": {
-    "appId": "agency.yondr.difm-player",
-    "productName": "DI.FM Player",
+    "appId": "com.flamesproductions.difm-player-unofficial",
+    "productName": "DI.FM Player (unofficial)",
     "directories": {
       "output": "release",
       "buildResources": "build"

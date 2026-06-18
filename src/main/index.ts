@@ -4,7 +4,11 @@ import fs from "fs";
 import https from "https";
 
 const API_BASE = "https://api.audioaddict.com/v1/di";
-const APP_ID = "agency.yondr.difm-player";
+const APP_ID = "com.flamesproductions.difm-player-unofficial";
+
+// Set the app name before anything reads app.getPath("userData"), so local
+// data lives in %APPDATA%/difm-player-unofficial instead of the default.
+app.setName("difm-player-unofficial");
 
 let mainWindow: BrowserWindow | null = null;
 let isMiniPlayer = false;

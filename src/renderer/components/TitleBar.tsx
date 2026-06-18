@@ -30,6 +30,7 @@ export function TitleBar({ showManageMenu }: TitleBarProps) {
         >
           <img src={logoUrl} alt="DI.FM" className="h-5 w-auto" />
         </div>
+          <span className="text-xs text-muted">(unofficial)</span>
         <div className="drag h-6 min-w-4 flex-1" aria-hidden="true" />
       </div>
       <div className="no-drag flex items-center gap-1">

@@ -33,7 +33,7 @@ export function Onboarding() {
             <circle cx="18" cy="16" r="3" />
           </svg>
         </div>
-        <h1 className="text-lg font-bold text-fg">Welcome to DI.FM Player</h1>
+        <h1 className="text-lg font-bold text-fg">Welcome to DI.FM Player (unofficial)</h1>
         <p className="mt-1 text-xs leading-relaxed text-muted">
           To start listening, import the personal playlist file from your DI.FM
           account.
@@ -83,7 +83,7 @@ export function Onboarding() {
           <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-hover text-[10px] font-bold text-accent">
             4
           </span>
-          <span>Import that file below — it stays saved on this device.</span>
+          <span>Import that file below - it stays saved on this device.</span>
         </li>
       </ol>
 
