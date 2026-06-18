@@ -16,9 +16,28 @@
   "build": {
     "appId": "agency.yondr.difm-player",
     "productName": "DI.FM Player",
-    "files": ["main.js", "preload.js", "src/**/*", "dist/**/*"],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "dist/**/*",
+      "!src/visuals.html"
+    ],
     "win": {
-      "icon": "src/icons/icon.ico"
+      "icon": "src/icons/icon.ico",
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "include": "build/installer.nsh"
     },
     "mac": {
       "icon": "src/icons/icon.icns",

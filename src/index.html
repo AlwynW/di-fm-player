@@ -225,8 +225,18 @@
               <svg id="icon-mute" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7 6.5 9H3v6h3.5L11 19.3z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
             </button>
 
-            <!-- Volume bar with the equalizer dimmed behind it -->
-            <div class="relative flex h-9 flex-1 items-center overflow-hidden rounded">
+            <!-- Volume bar with the visualizer behind it.
+                 Click the strip to cycle effects, right-click to change palette. -->
+            <div
+              id="viz-wrap"
+              title="Click: change visualizer · Right-click: change colors"
+              class="relative flex h-9 flex-1 items-center overflow-hidden rounded"
+            >
+              <canvas
+                id="viz"
+                class="pointer-events-none absolute inset-0 h-full w-full"
+                style="display: none"
+              ></canvas>
               <div
                 id="eq"
                 class="eq-bg pointer-events-none absolute inset-0 flex items-end gap-px px-0.5 pb-1 text-accent opacity-25"
