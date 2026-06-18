@@ -46,7 +46,7 @@ export function MiniPlayer({ channels, nowPlaying, onExpand }: MiniPlayerProps) 
         </div>
       </div>
       <div className="no-drag flex shrink-0 items-center gap-1">
-        <FindTrackMenu track={track} />
+        <FindTrackMenu track={track} compact />
         <button
           type="button"
           title="Expand player"
