@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require("electron");
+import { contextBridge, ipcRenderer } from "electron";
 
 contextBridge.exposeInMainWorld("difm", {
   getChannels: () => ipcRenderer.invoke("channels:get"),
@@ -8,5 +8,5 @@ contextBridge.exposeInMainWorld("difm", {
   minimize: () => ipcRenderer.invoke("window:minimize"),
   close: () => ipcRenderer.invoke("window:close"),
   togglePin: () => ipcRenderer.invoke("window:toggle-pin"),
-  openExternal: (url) => ipcRenderer.invoke("open:external", url),
+  openExternal: (url: string) => ipcRenderer.invoke("open:external", url),
 });

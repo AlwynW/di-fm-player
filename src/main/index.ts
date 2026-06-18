@@ -1,28 +1,28 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
-const path = require("path");
-const fs = require("fs");
-const https = require("https");
+import { app, BrowserWindow, ipcMain, shell, dialog } from "electron";
+import path from "path";
+import fs from "fs";
+import https from "https";
 
 const API_BASE = "https://api.audioaddict.com/v1/di";
 const APP_ID = "agency.yondr.difm-player";
-const ICONS_DIR = path.join(__dirname, "src", "icons");
 
-let mainWindow = null;
+let mainWindow: BrowserWindow | null = null;
 
-/** Platform-appropriate app icon for the running window / taskbar / dock. */
-function appIconPath() {
-  if (process.platform === "win32") return path.join(ICONS_DIR, "icon.ico");
-  if (process.platform === "darwin") return path.join(ICONS_DIR, "icon.icns");
-  return path.join(ICONS_DIR, "linux", "icon-512.png");
+function iconsDir(): string {
+  return path.join(app.getAppPath(), "src", "icons");
 }
 
-/** Local, on-device copy of the user's channels so they can manage them here. */
-function favoritesPath() {
+function appIconPath(): string {
+  if (process.platform === "win32") return path.join(iconsDir(), "icon.ico");
+  if (process.platform === "darwin") return path.join(iconsDir(), "icon.icns");
+  return path.join(iconsDir(), "linux", "icon-512.png");
+}
+
+function favoritesPath(): string {
   return path.join(app.getPath("userData"), "favorites.json");
 }
 
-/** Minimal HTTPS GET that returns parsed JSON. */
-function fetchJson(url) {
+function fetchJson(url: string): Promise<unknown> {
   return new Promise((resolve, reject) => {
     https
       .get(
@@ -36,7 +36,7 @@ function fetchJson(url) {
           }
           let body = "";
           res.setEncoding("utf8");
-          res.on("data", (chunk) => (body += chunk));
+          res.on("data", (chunk: string) => (body += chunk));
           res.on("end", () => {
             try {
               resolve(JSON.parse(body));
@@ -50,10 +50,15 @@ function fetchJson(url) {
   });
 }
 
-/** Parse a .pls playlist into [{ key, title, streamUrl }]. */
-function parsePls(contents) {
+interface PlsEntry {
+  key: string;
+  title: string;
+  streamUrl: string;
+}
+
+function parsePls(contents: string): PlsEntry[] {
   const lines = contents.split(/\r?\n/);
-  const entries = {};
+  const entries: Record<string, { streamUrl?: string; title?: string }> = {};
   for (const line of lines) {
     const fileMatch = line.match(/^File(\d+)=(.+)$/);
     const titleMatch = line.match(/^Title(\d+)=(.+)$/);
@@ -71,63 +76,68 @@ function parsePls(contents) {
     .sort((a, b) => Number(a) - Number(b))
     .map((i) => {
       const e = entries[i];
-      // The channel key is the URL path, e.g. .../techno?token -> "techno",
-      // or .../techno_hi?token -> "techno_hi" for the 320k MP3 stream.
       let key = "";
       try {
-        key = new URL(e.streamUrl).pathname.replace(/^\//, "");
+        key = new URL(e.streamUrl!).pathname.replace(/^\//, "");
       } catch {
         key = "";
       }
       const title = (e.title || "").replace(/^DI\.FM\s*-\s*/i, "").trim();
-      return { key, title: title || key, streamUrl: e.streamUrl };
+      return { key, title: title || key, streamUrl: e.streamUrl! };
     })
     .filter((e) => e.streamUrl && e.key);
 }
 
-function loadSavedFavorites() {
+function loadSavedFavorites(): PlsEntry[] | null {
   try {
     const raw = fs.readFileSync(favoritesPath(), "utf8");
-    const data = JSON.parse(raw);
-    return Array.isArray(data) && data.length ? data : null;
+    const data = JSON.parse(raw) as unknown;
+    return Array.isArray(data) && data.length ? (data as PlsEntry[]) : null;
   } catch {
     return null;
   }
 }
 
-function saveFavorites(favorites) {
+function saveFavorites(favorites: PlsEntry[]): void {
   fs.writeFileSync(favoritesPath(), JSON.stringify(favorites, null, 2), "utf8");
 }
 
-/**
- * Reduce a stream key to its base channel key so it matches the metadata API.
- * Handles quality suffixes (techno_hi, techno_aac) by picking the longest
- * catalog key that the stream key starts with.
- */
-function resolveBaseKey(streamKey, sortedCatalogKeys) {
+function resolveBaseKey(streamKey: string, sortedCatalogKeys: string[]): string {
   for (const k of sortedCatalogKeys) {
     if (streamKey === k || streamKey.startsWith(k + "_")) return k;
   }
-  // Offline fallback: strip a trailing quality suffix.
   return streamKey.replace(/_(hi|aac|aac64|low|32|64|128|320)$/i, "");
 }
 
-/** Enrich saved favorites with display name + artwork from the catalog. */
-async function enrich(favorites) {
-  let catalog = {};
-  let sortedKeys = [];
+interface EnrichedChannel {
+  key: string;
+  baseKey: string;
+  name: string;
+  art: string | null;
+  streamUrl: string;
+}
+
+async function enrich(favorites: PlsEntry[]): Promise<EnrichedChannel[]> {
+  const catalog: Record<string, { name: string; art: string | null }> = {};
+  let sortedKeys: string[] = [];
   try {
-    const channels = await fetchJson(`${API_BASE}/channels`);
+    const channels = (await fetchJson(`${API_BASE}/channels`)) as Array<{
+      key: string;
+      name: string;
+      asset_url?: string;
+    }>;
     for (const ch of channels) {
       catalog[ch.key] = {
         name: ch.name,
         art: ch.asset_url ? `https:${ch.asset_url}` : null,
       };
     }
-    // Longest first so e.g. "umf_stage1" wins over "umf".
     sortedKeys = Object.keys(catalog).sort((a, b) => b.length - a.length);
   } catch (err) {
-    console.error("channel catalog fetch failed:", err.message);
+    console.error(
+      "channel catalog fetch failed:",
+      err instanceof Error ? err.message : err,
+    );
   }
 
   return favorites.map((f) => {
@@ -142,9 +152,14 @@ async function enrich(favorites) {
   });
 }
 
-async function getNowPlaying() {
-  const data = await fetchJson(`${API_BASE}/currently_playing`);
-  const map = {};
+async function getNowPlaying(): Promise<
+  Record<string, { artist: string; title: string }>
+> {
+  const data = (await fetchJson(`${API_BASE}/currently_playing`)) as Array<{
+    channel_key: string;
+    track?: { display_artist?: string; display_title?: string };
+  }>;
+  const map: Record<string, { artist: string; title: string }> = {};
   for (const item of data) {
     if (item.track) {
       map[item.channel_key] = {
@@ -156,7 +171,7 @@ async function getNowPlaying() {
   return map;
 }
 
-function createWindow() {
+function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 360,
     height: 600,
@@ -167,30 +182,30 @@ function createWindow() {
     icon: appIconPath(),
     backgroundColor: "#0f0a1e",
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "../preload/index.js"),
       contextIsolation: true,
       nodeIntegration: false,
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, "src", "index.html"));
+  if (process.env["ELECTRON_RENDERER_URL"]) {
+    mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
+  } else {
+    mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
+  }
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
 }
 
-// --- IPC ------------------------------------------------------------------
-
-// Returns enriched channels, or null when the user hasn't imported a .pls yet.
 ipcMain.handle("channels:get", async () => {
   const fav = loadSavedFavorites();
   return fav ? await enrich(fav) : null;
 });
 
-// Opens a file picker, parses the chosen .pls, saves a local copy, and
-// returns the enriched channels. Shape: {canceled} | {error} | {channels}.
 ipcMain.handle("channels:import", async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const result = await dialog.showOpenDialog(mainWindow!, {
     title: "Select your DI.FM .pls file",
     properties: ["openFile"],
     filters: [
@@ -209,7 +224,9 @@ ipcMain.handle("channels:import", async () => {
     saveFavorites(favorites);
     return { channels: await enrich(favorites) };
   } catch (err) {
-    return { error: `Could not read that file: ${err.message}` };
+    return {
+      error: `Could not read that file: ${err instanceof Error ? err.message : String(err)}`,
+    };
   }
 });
 
@@ -232,14 +249,12 @@ ipcMain.handle("window:toggle-pin", () => {
   mainWindow.setAlwaysOnTop(next);
   return next;
 });
-ipcMain.handle("open:external", (_e, url) => shell.openExternal(url));
+ipcMain.handle("open:external", (_e, url: string) => shell.openExternal(url));
 
 app.whenReady().then(() => {
-  // Ensures Windows shows the app's own icon in the taskbar (not Electron's).
   if (process.platform === "win32") app.setAppUserModelId(APP_ID);
-  // BrowserWindow `icon` is ignored on macOS; set the dock icon explicitly.
   if (process.platform === "darwin" && app.dock) {
-    app.dock.setIcon(path.join(ICONS_DIR, "macos", "icon_512x512.png"));
+    app.dock.setIcon(path.join(iconsDir(), "macos", "icon_512x512.png"));
   }
   createWindow();
 });

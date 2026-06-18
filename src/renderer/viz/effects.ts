@@ -1,0 +1,248 @@
+import { palettes } from "./palettes";
+import { VIZ, hex2 } from "./synth";
+
+export interface VizEffect {
+  name: string;
+  init?: (vw: number, vh: number) => void;
+  render: (
+    ctx: CanvasRenderingContext2D,
+    t: number,
+    b: number,
+    m: number,
+    tr: number,
+    vw: number,
+    vh: number,
+    paletteIndex: number,
+  ) => void;
+}
+
+interface Particle {
+  xPct: number;
+  yOffset: number;
+  speed: number;
+  size: number;
+  angle: number;
+  noiseFreq: number;
+}
+
+interface Spark {
+  x: number;
+  y: number;
+  len: number;
+  speed: number;
+  colIdx: number;
+}
+
+export const vizEffects: VizEffect[] = [
+  {
+    name: "Neon Particles",
+    init() {
+      (this as unknown as { particles: Particle[] }).particles = [];
+      const n = 50;
+      for (let i = 0; i < n; i++) {
+        (this as unknown as { particles: Particle[] }).particles.push({
+          xPct: Math.random(),
+          yOffset: (Math.random() - 0.5) * 30,
+          speed: 0.001 + Math.random() * 0.003,
+          size: 1 + Math.random() * 2,
+          angle: Math.random() * Math.PI * 2,
+          noiseFreq: 0.2 + Math.random() * 0.8,
+        });
+      }
+    },
+    render(ctx, t, b, m, tr, vw, vh, paletteIndex) {
+      const particles = (this as unknown as { particles: Particle[] }).particles;
+      const cy = vh / 2;
+      const pal = palettes[paletteIndex].colors;
+      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = pal[1] + "12";
+      ctx.beginPath();
+      for (let i = 0; i < particles.length; i += 3) {
+        const p1 = particles[i];
+        const x1 = p1.xPct * vw;
+        const y1 = cy + p1.yOffset + Math.sin(p1.angle) * (10 + b * 15);
+        if (i + 1 < particles.length) {
+          const p2 = particles[i + 1];
+          const x2 = p2.xPct * vw;
+          const y2 = cy + p2.yOffset + Math.sin(p2.angle) * (10 + b * 15);
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+        }
+      }
+      ctx.stroke();
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.xPct += p.speed * VIZ.speed;
+        if (p.xPct > 1) p.xPct = 0;
+        p.angle += 0.015 * VIZ.speed * (1 + tr);
+        const x = p.xPct * vw;
+        const y = cy + p.yOffset + Math.sin(p.angle * p.noiseFreq) * (12 + b * 20);
+        ctx.fillStyle = pal[i % pal.length] + hex2(0.3 + m * 0.7);
+        ctx.beginPath();
+        ctx.arc(x, y, p.size * (1 + m * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+  },
+  {
+    name: "Symmetric Waves",
+    render(ctx, t, b, m, tr, vw, vh, paletteIndex) {
+      const cy = vh / 2;
+      const pal = palettes[paletteIndex].colors;
+      for (let l = 0; l < 3; l++) {
+        const amp = (8 + l * 6) * (0.6 + b * 1.4);
+        const speedOffset = t * (1.2 + l * 0.4) * VIZ.speed;
+        const freq = 0.004 + l * 0.002;
+        const gradient = ctx.createLinearGradient(0, 0, vw, 0);
+        gradient.addColorStop(0, pal[l % pal.length]);
+        gradient.addColorStop(0.5, pal[(l + 1) % pal.length]);
+        gradient.addColorStop(1, pal[(l + 2) % pal.length]);
+        ctx.lineWidth = 1.2 + m * 2;
+        ctx.strokeStyle = gradient;
+        ctx.globalAlpha = 0.35 + l * 0.15 + b * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        for (let x = 0; x <= vw; x += 12) {
+          const w = Math.sin(x * freq + speedOffset) * Math.cos(x * 0.001) * amp;
+          const j = Math.cos(x * 0.04 - speedOffset * 2) * (2 * tr);
+          ctx.lineTo(x, cy + w + j);
+        }
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        for (let x = 0; x <= vw; x += 12) {
+          const w = Math.sin(x * freq + speedOffset) * Math.cos(x * 0.001) * amp;
+          const j = Math.cos(x * 0.04 - speedOffset * 2) * (2 * tr);
+          ctx.lineTo(x, cy - (w + j));
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    },
+  },
+  {
+    name: "Laser Strings",
+    render(ctx, t, b, m, tr, vw, vh, paletteIndex) {
+      const cy = vh / 2;
+      const pal = palettes[paletteIndex].colors;
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const stringY = cy + (i - (n - 1) / 2) * 12;
+        const amp = (2 + i * 2) * b * VIZ.intensity * 5;
+        const freqCount = 2 + Math.floor(m * 3);
+        ctx.beginPath();
+        ctx.moveTo(0, stringY);
+        for (let x = 0; x <= vw; x += 10) {
+          const nx = x / vw;
+          const env = Math.sin(Math.PI * nx);
+          const osc = Math.sin(nx * Math.PI * freqCount - t * 4 * VIZ.speed);
+          const j = Math.cos(x * 0.05 + t * 10) * tr * 1.5;
+          ctx.lineTo(x, stringY + osc * amp * env + j * env);
+        }
+        ctx.lineWidth = 1 + m * 1.5;
+        ctx.strokeStyle = pal[i % pal.length] + "d0";
+        ctx.stroke();
+      }
+    },
+  },
+  {
+    name: "Liquid Aura",
+    render(ctx, t, b, m, tr, vw, vh, paletteIndex) {
+      const cx = vw / 2;
+      const cy = vh / 2;
+      const pal = palettes[paletteIndex].colors;
+      const numShapes = 3;
+      for (let s = 0; s < numShapes; s++) {
+        const phase = s * (Math.PI / 1.5);
+        const sizeFactor = 1 - s * 0.22;
+        const baseRadX = vw * 0.38 * sizeFactor * (1 + b * 0.12);
+        const baseRadY = vh * 0.36 * sizeFactor * (1 + b * 0.08);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(baseRadX / baseRadY, 1);
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const angle = (i / 60) * Math.PI * 2;
+          const sm = (1 + s * 0.4) * VIZ.speed;
+          const n1 = Math.sin(angle * 3 - t * 1.4 * sm + phase) * (6 + b * 8);
+          const n2 = Math.cos(angle * 5 + t * 2.2 * sm - phase) * (3 + tr * 6);
+          const n3 = Math.sin(angle * 2 + t * 0.4) * (2 + m * 4);
+          const r = baseRadY + n1 + n2 + n3;
+          const x = Math.cos(angle) * r;
+          const y = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        const color = pal[s % pal.length];
+        const aMax = 0.15 + 0.08 * (numShapes - s) + b * 0.08;
+        const g = ctx.createRadialGradient(0, 0, baseRadY * 0.1, 0, 0, baseRadY * 1.15);
+        g.addColorStop(0, color + hex2(aMax));
+        g.addColorStop(0.5, color + hex2(aMax * 0.5));
+        g.addColorStop(1, color + "00");
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+  },
+  {
+    name: "Meteor Sparks",
+    init() {
+      (this as unknown as { sparks: Spark[] }).sparks = [];
+      for (let i = 0; i < 18; i++) {
+        (this as unknown as { sparks: Spark[] }).sparks.push({
+          x: Math.random(),
+          y: 0.1 + Math.random() * 0.8,
+          len: 10 + Math.random() * 40,
+          speed: 0.004 + Math.random() * 0.012,
+          colIdx: Math.floor(Math.random() * 4),
+        });
+      }
+    },
+    render(ctx, t, b, m, tr, vw, vh, paletteIndex) {
+      const sparks = (this as unknown as { sparks: Spark[] }).sparks;
+      const pal = palettes[paletteIndex].colors;
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        s.x += s.speed * VIZ.speed * (1 + b * 1.5);
+        if (s.x > 1.05) {
+          s.x = -0.05;
+          s.y = 0.15 + Math.random() * 0.7;
+        }
+        const ax = s.x * vw;
+        const ay = s.y * vh;
+        const len = s.len * (1 + tr * 1.5);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - len, ay);
+        ctx.strokeStyle = pal[s.colIdx % pal.length] + hex2(0.2 + m * 0.7);
+        ctx.lineWidth = 1 + tr * 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ax, ay, 2 * (1 + tr), 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff" + hex2(0.2 + m * 0.7);
+        ctx.fill();
+      }
+    },
+  },
+];
+
+export function runSynth(
+  audioPaused: boolean,
+  state: { synthT: number; bass: number; mid: number; treble: number },
+): void {
+  if (audioPaused) {
+    state.bass += -state.bass * 0.08;
+    state.mid += -state.mid * 0.08;
+    state.treble += -state.treble * 0.08;
+    return;
+  }
+  state.synthT += 0.015 * VIZ.speed * (VIZ.bpm / 120);
+  const rb = Math.abs(Math.sin(state.synthT * 1.8) * Math.cos(state.synthT * 0.5));
+  state.bass = Math.min(1.8, (rb * 0.85 + 0.1) * VIZ.intensity * VIZ.bassBias);
+  const rm = Math.abs(Math.cos(state.synthT * 1.2) + Math.sin(state.synthT * 0.65)) / 2;
+  state.mid = Math.min(1.8, (rm * 0.75 + 0.15) * VIZ.intensity);
+  const rt = Math.abs(Math.sin(state.synthT * 4.5) * Math.cos(state.synthT * 7.2));
+  state.treble = Math.min(1.8, (rt * 0.7 + 0.1) * VIZ.intensity * VIZ.trebleBias);
+}

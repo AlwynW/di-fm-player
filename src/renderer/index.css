@@ -29,8 +29,6 @@
 }
 
 /* ---- Theme palettes ---------------------------------------------------- */
-/* Light is the default; .dark / .light let the user override; the media
-   query handles "system" mode when no class is set (avoids a flash). */
 :root,
 .light {
   --bg-from: #eaf1fd;
@@ -40,7 +38,7 @@
   --fg: #16233b;
   --muted: rgba(22, 35, 59, 0.62);
   --faint: rgba(22, 35, 59, 0.42);
-  --line: rgba(22, 35, 59, 0.12);
+  --line: rgba(22, 35, 59, 0.25);
   --hover: rgba(40, 90, 200, 0.08);
 }
 
@@ -52,7 +50,7 @@
   --fg: #eaf0fb;
   --muted: rgba(234, 240, 251, 0.56);
   --faint: rgba(234, 240, 251, 0.38);
-  --line: rgba(234, 240, 251, 0.1);
+  --line: rgba(234, 240, 251, 0.25);
   --hover: rgba(234, 240, 251, 0.08);
 }
 
@@ -65,14 +63,14 @@
     --fg: #eaf0fb;
     --muted: rgba(234, 240, 251, 0.56);
     --faint: rgba(234, 240, 251, 0.38);
-    --line: rgba(234, 240, 251, 0.1);
+    --line: rgba(234, 240, 251, 0.25);
     --hover: rgba(234, 240, 251, 0.08);
   }
 }
 
-/* App-level chrome that's easier to keep as plain CSS than utility soup. */
 html,
-body {
+body,
+#root {
   height: 100%;
   margin: 0;
   overflow: hidden;
@@ -96,7 +94,6 @@ body {
   -webkit-app-region: no-drag;
 }
 
-/* Slim scrollbar for the channel list. */
 .di-scroll::-webkit-scrollbar {
   width: 6px;
 }
@@ -108,7 +105,6 @@ body {
   background: transparent;
 }
 
-/* ---- Equalizer (sits behind the volume bar as a dimmed backdrop) ------- */
 @keyframes di-eq {
   0%,
   100% {
@@ -129,4 +125,68 @@ body {
 .eq-bg.playing span {
   animation: di-eq var(--dur, 1s) ease-in-out infinite;
   animation-delay: var(--delay, 0s);
+}
+
+/* Volume slider — custom thumb with a visible ring over the visualizer */
+.volume-slider {
+  --volume-thumb-size: 14px;
+  --volume-track-height: 4px;
+  --volume-thumb-ring: color-mix(in srgb, var(--fg) 28%, transparent);
+  --volume-thumb-shadow: color-mix(in srgb, black 22%, transparent);
+  background: transparent;
+}
+
+.volume-slider::-webkit-slider-runnable-track {
+  height: var(--volume-track-height);
+  border-radius: 9999px;
+  background: var(--line);
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--volume-thumb-size);
+  height: var(--volume-thumb-size);
+  margin-top: calc((var(--volume-track-height) - var(--volume-thumb-size)) / 2);
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 1px solid var(--volume-thumb-ring);
+  box-shadow:
+    0 0 0 1px var(--volume-thumb-shadow),
+    0 1px 4px var(--volume-thumb-shadow);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.volume-slider:hover::-webkit-slider-thumb {
+  --volume-thumb-ring: color-mix(in srgb, var(--fg) 42%, transparent);
+}
+
+.volume-slider:focus-visible::-webkit-slider-thumb {
+  --volume-thumb-ring: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  box-shadow:
+    0 0 0 1px var(--volume-thumb-shadow),
+    0 0 0 4px color-mix(in srgb, var(--color-accent) 28%, transparent),
+    0 1px 4px var(--volume-thumb-shadow);
+}
+
+.volume-slider::-moz-range-track {
+  height: var(--volume-track-height);
+  border-radius: 9999px;
+  background: var(--line);
+  border: none;
+}
+
+.volume-slider::-moz-range-thumb {
+  width: var(--volume-thumb-size);
+  height: var(--volume-thumb-size);
+  border-radius: 9999px;
+  background: var(--color-accent);
+  border: 2px solid var(--volume-thumb-ring);
+  box-shadow:
+    0 0 0 1px var(--volume-thumb-shadow),
+    0 1px 4px var(--volume-thumb-shadow);
+  cursor: pointer;
 }
