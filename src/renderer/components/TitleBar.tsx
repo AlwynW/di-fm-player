@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTheme } from "../hooks/useTheme";
+import { useMiniPlayer } from "../hooks/useMiniPlayer";
 import { difm } from "../lib/difm";
 import { ManageMenu } from "./ManageMenu";
 import logoUrl from "../assets/logo.svg";
@@ -10,13 +11,26 @@ interface TitleBarProps {
 
 export function TitleBar({ showManageMenu }: TitleBarProps) {
   const { theme, toggleTheme } = useTheme();
+  const { setMiniPlayer } = useMiniPlayer();
   const [pinned, setPinned] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const handleLogoDoubleClick = () => {
+    if (!showManageMenu) return;
+    void setMiniPlayer(true);
+  };
+
   return (
-    <header className="drag relative flex items-center justify-between border-b border-line px-3 py-2">
-      <div className="flex items-center gap-2">
-        <img src={logoUrl} alt="DI.FM" className="h-5 w-auto" />
+    <header className="relative flex items-center justify-between border-b border-line px-3 py-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div
+          className="no-drag shrink-0"
+          onDoubleClick={handleLogoDoubleClick}
+          title={showManageMenu ? "Double-click for mini player" : undefined}
+        >
+          <img src={logoUrl} alt="DI.FM" className="h-5 w-auto" />
+        </div>
+        <div className="drag h-6 min-w-4 flex-1" aria-hidden="true" />
       </div>
       <div className="no-drag flex items-center gap-1">
         <button

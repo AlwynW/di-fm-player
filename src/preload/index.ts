@@ -8,5 +8,8 @@ contextBridge.exposeInMainWorld("difm", {
   minimize: () => ipcRenderer.invoke("window:minimize"),
   close: () => ipcRenderer.invoke("window:close"),
   togglePin: () => ipcRenderer.invoke("window:toggle-pin"),
+  setMiniPlayer: (enabled: boolean) =>
+    ipcRenderer.invoke("window:set-mini-player", enabled),
+  getMiniPlayer: () => ipcRenderer.invoke("window:get-mini-player"),
   openExternal: (url: string) => ipcRenderer.invoke("open:external", url),
 });

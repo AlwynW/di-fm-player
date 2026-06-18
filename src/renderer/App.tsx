@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useChannels, useNowPlaying } from "./hooks/useChannels";
 import { PlayerProvider, usePlayer } from "./hooks/usePlayer";
+import { MiniPlayerProvider, useMiniPlayer } from "./hooks/useMiniPlayer";
 import { TitleBar } from "./components/TitleBar";
 import { Onboarding } from "./components/Onboarding";
 import { PlayerView } from "./components/Player";
+import { MiniPlayer } from "./components/MiniPlayer";
 import { ToastProvider } from "./components/Toast";
 import type { Channel } from "./types";
 
@@ -16,6 +18,7 @@ function PlayerShell({
 }) {
   const { data: nowPlaying = {} } = useNowPlaying(hasChannels);
   const { restoreLastChannel } = usePlayer();
+  const { miniPlayer, setMiniPlayer } = useMiniPlayer();
   const restored = useRef(false);
 
   useEffect(() => {
@@ -24,6 +27,24 @@ function PlayerShell({
       restored.current = true;
     }
   }, [hasChannels, channels, restoreLastChannel]);
+
+  useEffect(() => {
+    if (!hasChannels && miniPlayer) {
+      void setMiniPlayer(false);
+    }
+  }, [hasChannels, miniPlayer, setMiniPlayer]);
+
+  if (miniPlayer && hasChannels) {
+    return (
+      <div className="h-screen overflow-hidden">
+        <MiniPlayer
+          channels={channels}
+          nowPlaying={nowPlaying}
+          onExpand={() => void setMiniPlayer(false)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen flex-col">
@@ -63,7 +84,9 @@ function AppContent() {
 export default function App() {
   return (
     <ToastProvider>
-      <AppContent />
+      <MiniPlayerProvider>
+        <AppContent />
+      </MiniPlayerProvider>
     </ToastProvider>
   );
 }

@@ -21,6 +21,8 @@ export interface DifmApi {
   minimize: () => Promise<void>;
   close: () => Promise<void>;
   togglePin: () => Promise<boolean>;
+  setMiniPlayer: (enabled: boolean) => Promise<boolean>;
+  getMiniPlayer: () => Promise<boolean>;
   openExternal: (url: string) => Promise<void>;
 }
 

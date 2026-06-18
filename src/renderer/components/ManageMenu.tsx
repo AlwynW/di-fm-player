@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useImportChannels, useClearChannels } from "../hooks/useChannels";
 import { usePlayer } from "../hooks/usePlayer";
+import { useMiniPlayer } from "../hooks/useMiniPlayer";
 import { useToast } from "./Toast";
 import { removeStorageItem } from "../lib/storage";
 
@@ -13,6 +14,7 @@ export function ManageMenu({ onClose }: ManageMenuProps) {
   const importMutation = useImportChannels();
   const clearMutation = useClearChannels();
   const { clearSelection } = usePlayer();
+  const { miniPlayer, setMiniPlayer } = useMiniPlayer();
   const { showToast } = useToast();
   const [clearArmed, setClearArmed] = useState(false);
   const clearArmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,6 +71,29 @@ export function ManageMenu({ onClose }: ManageMenuProps) {
       ref={menuRef}
       className="no-drag absolute right-2 top-10 z-20 w-44 overflow-hidden rounded-lg border border-line bg-surface shadow-xl shadow-black/30"
     >
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          void setMiniPlayer(!miniPlayer);
+        }}
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-fg hover:bg-hover"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="7" width="18" height="10" rx="2" />
+          <path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" />
+        </svg>
+        {miniPlayer ? "Exit mini player" : "Mini player"}
+      </button>
       <button
         type="button"
         onClick={handleImport}

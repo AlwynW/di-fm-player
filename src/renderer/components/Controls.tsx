@@ -1,5 +1,6 @@
 import { usePlayer } from "../hooks/usePlayer";
 import { useVolume } from "../hooks/useVolume";
+import { PlayStateIcon } from "./PlayStateIcon";
 import { VolumeVisualizer } from "./VolumeVisualizer";
 
 export function Controls() {
@@ -14,30 +15,7 @@ export function Controls() {
         disabled={!current}
         className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-accent2 text-white shadow-lg shadow-accent/30 transition hover:scale-105 active:scale-95 disabled:opacity-40 disabled:hover:scale-100"
       >
-        {playState === "paused" && (
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        )}
-        {playState === "playing" && (
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
-          </svg>
-        )}
-        {playState === "loading" && (
-          <svg
-            className="animate-spin"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          >
-            <path d="M21 12a9 9 0 1 1-6.219-8.56" opacity="0.9" />
-          </svg>
-        )}
+        <PlayStateIcon state={playState} />
       </button>
 
       <button

@@ -7,6 +7,15 @@ const API_BASE = "https://api.audioaddict.com/v1/di";
 const APP_ID = "agency.yondr.difm-player";
 
 let mainWindow: BrowserWindow | null = null;
+let isMiniPlayer = false;
+let savedBounds: Electron.Rectangle | null = null;
+
+const MINI_PLAYER_WIDTH = 360;
+const MINI_PLAYER_HEIGHT = 104;
+const DEFAULT_WIDTH = 360;
+const DEFAULT_HEIGHT = 600;
+const MIN_WIDTH = 320;
+const MIN_HEIGHT = 420;
 
 function iconsDir(): string {
   return path.join(app.getAppPath(), "src", "icons");
@@ -20,6 +29,27 @@ function appIconPath(): string {
 
 function favoritesPath(): string {
   return path.join(app.getPath("userData"), "favorites.json");
+}
+
+function windowPrefsPath(): string {
+  return path.join(app.getPath("userData"), "window-prefs.json");
+}
+
+interface WindowPrefs {
+  miniPlayer?: boolean;
+  bounds?: Electron.Rectangle;
+}
+
+function readWindowPrefs(): WindowPrefs {
+  try {
+    return JSON.parse(fs.readFileSync(windowPrefsPath(), "utf8")) as WindowPrefs;
+  } catch {
+    return {};
+  }
+}
+
+function writeWindowPrefs(prefs: WindowPrefs): void {
+  fs.writeFileSync(windowPrefsPath(), JSON.stringify(prefs, null, 2), "utf8");
 }
 
 function fetchJson(url: string): Promise<unknown> {
@@ -172,13 +202,17 @@ async function getNowPlaying(): Promise<
 }
 
 function createWindow(): void {
+  const prefs = readWindowPrefs();
+  const startMini = prefs.miniPlayer === true;
+
   mainWindow = new BrowserWindow({
-    width: 360,
-    height: 600,
-    minWidth: 320,
-    minHeight: 420,
+    width: startMini ? MINI_PLAYER_WIDTH : (prefs.bounds?.width ?? DEFAULT_WIDTH),
+    height: startMini ? MINI_PLAYER_HEIGHT : (prefs.bounds?.height ?? DEFAULT_HEIGHT),
+    minWidth: startMini ? MINI_PLAYER_WIDTH : MIN_WIDTH,
+    minHeight: startMini ? MINI_PLAYER_HEIGHT : MIN_HEIGHT,
     frame: false,
-    resizable: true,
+    maximizable: false,
+    resizable: !startMini,
     icon: appIconPath(),
     backgroundColor: "#0f0a1e",
     webPreferences: {
@@ -187,6 +221,12 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+
+  if (startMini) {
+    isMiniPlayer = true;
+    savedBounds = prefs.bounds ?? null;
+    mainWindow.setMaximumSize(MINI_PLAYER_WIDTH, MINI_PLAYER_HEIGHT);
+  }
 
   if (process.env["ELECTRON_RENDERER_URL"]) {
     mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
@@ -241,6 +281,63 @@ ipcMain.handle("channels:clear", () => {
 
 ipcMain.handle("nowplaying:get", getNowPlaying);
 
+function shrinkToMini(): void {
+  if (!mainWindow) return;
+
+  const bounds = mainWindow.getBounds();
+  if (!isMiniPlayer) {
+    savedBounds = bounds;
+    isMiniPlayer = true;
+  }
+
+  writeWindowPrefs({ miniPlayer: true, bounds: savedBounds ?? bounds });
+
+  // Must allow resizing and lower min height before shrinking (Windows enforces min size).
+  mainWindow.setResizable(true);
+  mainWindow.setMaximumSize(MINI_PLAYER_WIDTH, MINI_PLAYER_HEIGHT);
+  mainWindow.setMinimumSize(MINI_PLAYER_WIDTH, MINI_PLAYER_HEIGHT);
+  mainWindow.setBounds(
+    {
+      x: bounds.x,
+      y: bounds.y,
+      width: MINI_PLAYER_WIDTH,
+      height: MINI_PLAYER_HEIGHT,
+    },
+    false,
+  );
+  mainWindow.setResizable(false);
+}
+
+function expandFromMini(): void {
+  if (!mainWindow) return;
+
+  const restore = savedBounds;
+  isMiniPlayer = false;
+  savedBounds = null;
+  writeWindowPrefs({ miniPlayer: false, bounds: restore ?? undefined });
+
+  mainWindow.setResizable(true);
+  mainWindow.setMinimumSize(MIN_WIDTH, MIN_HEIGHT);
+  mainWindow.setMaximumSize(0, 0);
+  if (restore) {
+    mainWindow.setBounds(restore);
+  } else {
+    mainWindow.setSize(DEFAULT_WIDTH, DEFAULT_HEIGHT);
+  }
+}
+
+function applyMiniPlayer(enabled: boolean): boolean {
+  if (!mainWindow) return isMiniPlayer;
+
+  if (enabled) {
+    shrinkToMini();
+  } else if (isMiniPlayer) {
+    expandFromMini();
+  }
+
+  return isMiniPlayer;
+}
+
 ipcMain.handle("window:minimize", () => mainWindow?.minimize());
 ipcMain.handle("window:close", () => mainWindow?.close());
 ipcMain.handle("window:toggle-pin", () => {
@@ -249,6 +346,10 @@ ipcMain.handle("window:toggle-pin", () => {
   mainWindow.setAlwaysOnTop(next);
   return next;
 });
+ipcMain.handle("window:set-mini-player", (_e, enabled: boolean) =>
+  applyMiniPlayer(enabled),
+);
+ipcMain.handle("window:get-mini-player", () => isMiniPlayer);
 ipcMain.handle("open:external", (_e, url: string) => shell.openExternal(url));
 
 app.whenReady().then(() => {

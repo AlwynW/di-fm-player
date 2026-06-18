@@ -15,5 +15,8 @@ export const difm = {
   minimize: (): Promise<void> => api().minimize(),
   close: (): Promise<void> => api().close(),
   togglePin: (): Promise<boolean> => api().togglePin(),
+  setMiniPlayer: (enabled: boolean): Promise<boolean> =>
+    api().setMiniPlayer(enabled),
+  getMiniPlayer: (): Promise<boolean> => api().getMiniPlayer(),
   openExternal: (url: string): Promise<void> => api().openExternal(url),
 };
