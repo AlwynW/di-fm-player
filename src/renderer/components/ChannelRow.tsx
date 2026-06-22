@@ -1,14 +1,23 @@
 import type { Channel, TrackInfo } from "../types";
 import { usePlayer } from "../hooks/usePlayer";
+import { StarButton } from "./StarButton";
 
 interface ChannelRowProps {
   channel: Channel;
   track?: TrackInfo;
+  starred?: boolean;
+  onToggleStar?: () => void;
 }
 
-export function ChannelRow({ channel, track }: ChannelRowProps) {
+export function ChannelRow({
+  channel,
+  track,
+  starred,
+  onToggleStar,
+}: ChannelRowProps) {
   const { current, selectChannel } = usePlayer();
   const active = current === channel.key;
+  const showStar = onToggleStar !== undefined;
 
   return (
     <button
@@ -36,6 +45,9 @@ export function ChannelRow({ channel, track }: ChannelRowProps) {
           {track ? `${track.artist} — ${track.title}` : ""}
         </div>
       </div>
+      {showStar && (
+        <StarButton starred={starred ?? false} onToggle={onToggleStar} />
+      )}
     </button>
   );
 }

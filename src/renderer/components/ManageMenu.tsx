@@ -96,6 +96,7 @@ export function ManageMenu({ onClose }: ManageMenuProps) {
       </button>
       <button
         type="button"
+        title="Replaces all channels, including any added from Explore"
         onClick={handleImport}
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-fg hover:bg-hover"
       >

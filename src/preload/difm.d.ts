@@ -3,6 +3,7 @@ interface Channel {
   baseKey: string;
   name: string;
   art: string | null;
+  banner: string | null;
   streamUrl: string;
 }
 
@@ -13,8 +14,13 @@ type ImportResult =
   | { error: string }
   | { channels: Channel[] };
 
+type StarResult = { channels: Channel[] };
+
 export interface DifmApi {
   getChannels: () => Promise<Channel[] | null>;
+  getExploreCatalog: () => Promise<Channel[] | null>;
+  starChannel: (baseKey: string) => Promise<StarResult>;
+  unstarChannel: (baseKey: string) => Promise<StarResult>;
   importChannels: () => Promise<ImportResult>;
   clearChannels: () => Promise<boolean>;
   getNowPlaying: () => Promise<NowPlayingMap>;

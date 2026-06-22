@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useChannels, useNowPlaying } from "./hooks/useChannels";
+import { useEffect, useMemo, useRef } from "react";
+import { useChannels, useExploreCatalog, useNowPlaying } from "./hooks/useChannels";
 import { PlayerProvider, usePlayer } from "./hooks/usePlayer";
 import { MiniPlayerProvider, useMiniPlayer } from "./hooks/useMiniPlayer";
 import { TitleBar } from "./components/TitleBar";
@@ -7,13 +7,18 @@ import { Onboarding } from "./components/Onboarding";
 import { PlayerView } from "./components/Player";
 import { MiniPlayer } from "./components/MiniPlayer";
 import { ToastProvider } from "./components/Toast";
+import { mergePlayableChannels } from "./lib/channels";
 import type { Channel } from "./types";
 
 function PlayerShell({
   channels,
+  exploreChannels,
+  playableChannels,
   hasChannels,
 }: {
   channels: Channel[];
+  exploreChannels: Channel[];
+  playableChannels: Channel[];
   hasChannels: boolean;
 }) {
   const { data: nowPlaying = {} } = useNowPlaying(hasChannels);
@@ -38,7 +43,7 @@ function PlayerShell({
     return (
       <div className="h-screen overflow-hidden">
         <MiniPlayer
-          channels={channels}
+          channels={playableChannels}
           nowPlaying={nowPlaying}
           onExpand={() => void setMiniPlayer(false)}
         />
@@ -50,7 +55,12 @@ function PlayerShell({
     <div className="flex h-screen flex-col">
       <TitleBar showManageMenu={hasChannels} />
       {hasChannels ? (
-        <PlayerView channels={channels} nowPlaying={nowPlaying} />
+        <PlayerView
+          channels={channels}
+          exploreChannels={exploreChannels}
+          playableChannels={playableChannels}
+          nowPlaying={nowPlaying}
+        />
       ) : (
         <Onboarding />
       )}
@@ -62,6 +72,13 @@ function AppContent() {
   const { data: channels, isLoading } = useChannels();
   const channelList = channels ?? [];
   const hasChannels = channelList.length > 0;
+  const { data: exploreData } = useExploreCatalog(hasChannels);
+  const exploreChannels = exploreData ?? [];
+
+  const playableChannels = useMemo(
+    () => mergePlayableChannels(channelList, exploreChannels),
+    [channelList, exploreChannels],
+  );
 
   if (isLoading) {
     return (
@@ -75,8 +92,13 @@ function AppContent() {
   }
 
   return (
-    <PlayerProvider channels={channelList}>
-      <PlayerShell channels={channelList} hasChannels={hasChannels} />
+    <PlayerProvider channels={playableChannels}>
+      <PlayerShell
+        channels={channelList}
+        exploreChannels={exploreChannels}
+        playableChannels={playableChannels}
+        hasChannels={hasChannels}
+      />
     </PlayerProvider>
   );
 }

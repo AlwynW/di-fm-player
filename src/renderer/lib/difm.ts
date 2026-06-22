@@ -9,6 +9,9 @@ function api() {
 
 export const difm = {
   getChannels: (): Promise<Channel[] | null> => api().getChannels(),
+  getExploreCatalog: (): Promise<Channel[] | null> => api().getExploreCatalog(),
+  starChannel: (baseKey: string) => api().starChannel(baseKey),
+  unstarChannel: (baseKey: string) => api().unstarChannel(baseKey),
   importChannels: (): Promise<ImportResult> => api().importChannels(),
   clearChannels: (): Promise<boolean> => api().clearChannels(),
   getNowPlaying: (): Promise<NowPlayingMap> => api().getNowPlaying(),

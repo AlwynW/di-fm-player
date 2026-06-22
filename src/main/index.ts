@@ -143,47 +143,127 @@ function resolveBaseKey(streamKey: string, sortedCatalogKeys: string[]): string 
   return streamKey.replace(/_(hi|aac|aac64|low|32|64|128|320)$/i, "");
 }
 
+interface CatalogEntry {
+  name: string;
+  art: string | null;
+  banner: string | null;
+}
+
+interface Catalog {
+  entries: Record<string, CatalogEntry>;
+  sortedKeys: string[];
+}
+
 interface EnrichedChannel {
   key: string;
   baseKey: string;
   name: string;
   art: string | null;
+  banner: string | null;
   streamUrl: string;
 }
 
-async function enrich(favorites: PlsEntry[]): Promise<EnrichedChannel[]> {
-  const catalog: Record<string, { name: string; art: string | null }> = {};
-  let sortedKeys: string[] = [];
+async function fetchCatalog(): Promise<Catalog> {
+  const entries: Record<string, CatalogEntry> = {};
   try {
     const channels = (await fetchJson(`${API_BASE}/channels`)) as Array<{
       key: string;
       name: string;
       asset_url?: string;
+      banner_url?: string;
     }>;
     for (const ch of channels) {
-      catalog[ch.key] = {
+      entries[ch.key] = {
         name: ch.name,
         art: ch.asset_url ? `https:${ch.asset_url}` : null,
+        banner: ch.banner_url ? `https:${ch.banner_url}` : null,
       };
     }
-    sortedKeys = Object.keys(catalog).sort((a, b) => b.length - a.length);
   } catch (err) {
     console.error(
       "channel catalog fetch failed:",
       err instanceof Error ? err.message : err,
     );
   }
+  const sortedKeys = Object.keys(entries).sort((a, b) => b.length - a.length);
+  return { entries, sortedKeys };
+}
 
-  return favorites.map((f) => {
-    const baseKey = resolveBaseKey(f.key, sortedKeys);
-    return {
-      key: f.key,
-      baseKey,
-      name: catalog[baseKey]?.name || f.title,
-      art: catalog[baseKey]?.art || null,
-      streamUrl: f.streamUrl,
-    };
-  });
+function getFavoriteBaseKeys(
+  favorites: PlsEntry[],
+  sortedCatalogKeys: string[],
+): Set<string> {
+  return new Set(
+    favorites.map((f) => resolveBaseKey(f.key, sortedCatalogKeys)),
+  );
+}
+
+function extractStreamTemplate(
+  favorites: PlsEntry[],
+): PlsEntry | null {
+  return favorites.find((f) => f.streamUrl && f.key) ?? null;
+}
+
+function buildStreamEntry(
+  baseKey: string,
+  title: string,
+  template: PlsEntry,
+  sortedCatalogKeys: string[],
+): PlsEntry {
+  const templateBase = resolveBaseKey(template.key, sortedCatalogKeys);
+  const suffix = template.key.slice(templateBase.length);
+  const streamKey = `${baseKey}${suffix}`;
+  const sampleUrl = new URL(template.streamUrl);
+  return {
+    key: streamKey,
+    title,
+    streamUrl: `${sampleUrl.origin}/${streamKey}${sampleUrl.search}`,
+  };
+}
+
+function enrichEntry(
+  entry: PlsEntry,
+  catalog: Catalog,
+): EnrichedChannel {
+  const baseKey = resolveBaseKey(entry.key, catalog.sortedKeys);
+  return {
+    key: entry.key,
+    baseKey,
+    name: catalog.entries[baseKey]?.name || entry.title,
+    art: catalog.entries[baseKey]?.art || null,
+    banner: catalog.entries[baseKey]?.banner || null,
+    streamUrl: entry.streamUrl,
+  };
+}
+
+async function enrich(favorites: PlsEntry[]): Promise<EnrichedChannel[]> {
+  const catalog = await fetchCatalog();
+  return favorites.map((f) => enrichEntry(f, catalog));
+}
+
+function isExcludedExploreChannel(name: string): boolean {
+  return name.startsWith("X");
+}
+
+async function buildExploreChannels(
+  favorites: PlsEntry[],
+): Promise<EnrichedChannel[]> {
+  const catalog = await fetchCatalog();
+  const template = extractStreamTemplate(favorites);
+  if (!template) return [];
+
+  const favoriteBaseKeys = getFavoriteBaseKeys(favorites, catalog.sortedKeys);
+  const explore: EnrichedChannel[] = [];
+
+  for (const [baseKey, meta] of Object.entries(catalog.entries)) {
+    if (favoriteBaseKeys.has(baseKey)) continue;
+    if (isExcludedExploreChannel(meta.name)) continue;
+    const entry = buildStreamEntry(baseKey, meta.name, template, catalog.sortedKeys);
+    explore.push(enrichEntry(entry, catalog));
+  }
+
+  explore.sort((a, b) => a.name.localeCompare(b.name));
+  return explore;
 }
 
 async function getNowPlaying(): Promise<
@@ -246,6 +326,46 @@ function createWindow(): void {
 ipcMain.handle("channels:get", async () => {
   const fav = loadSavedFavorites();
   return fav ? await enrich(fav) : null;
+});
+
+ipcMain.handle("catalog:explore", async () => {
+  const fav = loadSavedFavorites();
+  if (!fav) return null;
+  return await buildExploreChannels(fav);
+});
+
+ipcMain.handle("channels:star", async (_e, baseKey: string) => {
+  const fav = loadSavedFavorites();
+  if (!fav) throw new Error("No channels imported yet");
+
+  const catalog = await fetchCatalog();
+  const meta = catalog.entries[baseKey];
+  if (!meta) throw new Error("Channel not found in catalog");
+
+  const favoriteBaseKeys = getFavoriteBaseKeys(fav, catalog.sortedKeys);
+  if (favoriteBaseKeys.has(baseKey)) {
+    return { channels: await enrich(fav) };
+  }
+
+  const template = extractStreamTemplate(fav);
+  if (!template) throw new Error("Could not derive stream URL template");
+
+  const entry = buildStreamEntry(baseKey, meta.name, template, catalog.sortedKeys);
+  const updated = [...fav, entry];
+  saveFavorites(updated);
+  return { channels: await enrich(updated) };
+});
+
+ipcMain.handle("channels:unstar", async (_e, baseKey: string) => {
+  const fav = loadSavedFavorites();
+  if (!fav) throw new Error("No channels imported yet");
+
+  const catalog = await fetchCatalog();
+  const updated = fav.filter(
+    (f) => resolveBaseKey(f.key, catalog.sortedKeys) !== baseKey,
+  );
+  saveFavorites(updated);
+  return { channels: await enrich(updated) };
 });
 
 ipcMain.handle("channels:import", async () => {

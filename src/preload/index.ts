@@ -2,6 +2,10 @@ import { contextBridge, ipcRenderer } from "electron";
 
 contextBridge.exposeInMainWorld("difm", {
   getChannels: () => ipcRenderer.invoke("channels:get"),
+  getExploreCatalog: () => ipcRenderer.invoke("catalog:explore"),
+  starChannel: (baseKey: string) => ipcRenderer.invoke("channels:star", baseKey),
+  unstarChannel: (baseKey: string) =>
+    ipcRenderer.invoke("channels:unstar", baseKey),
   importChannels: () => ipcRenderer.invoke("channels:import"),
   clearChannels: () => ipcRenderer.invoke("channels:clear"),
   getNowPlaying: () => ipcRenderer.invoke("nowplaying:get"),

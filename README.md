@@ -67,11 +67,14 @@ are saved **locally on this device**, so you only import once.
 
 Your playlist is stored at `%APPDATA%/difm-player-unofficial/favorites.json` — a local copy
 you fully control. From the ⋯ menu you can **Replace .pls file…** to swap in a
-new export, or **Clear channels** to remove it.
+new export (this replaces all channels, including any added from Explore), or
+**Clear channels** to remove it.
 
 ### 3. Listen
 
 - Pick any channel from your **Favorites** list to start streaming.
+- Switch to **Explore** to browse the full DI.FM catalog, play any channel, and
+  star ones you want to keep in Favorites.
 - Play/pause, adjust volume or mute, and watch the visualizer.
 - Use the search icon to **find the current track** on Spotify, YouTube, Apple
   Music or Tidal.

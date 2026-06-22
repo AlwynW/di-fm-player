@@ -3,6 +3,7 @@ export interface Channel {
   baseKey: string;
   name: string;
   art: string | null;
+  banner: string | null;
   streamUrl: string;
 }
 

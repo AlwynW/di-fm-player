@@ -9,6 +9,36 @@ export function useChannels() {
   });
 }
 
+export function useExploreCatalog(hasChannels: boolean) {
+  return useQuery({
+    queryKey: ["explore"],
+    queryFn: difm.getExploreCatalog,
+    enabled: hasChannels,
+  });
+}
+
+export function useStarChannel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (baseKey: string) => difm.starChannel(baseKey),
+    onSuccess: (result) => {
+      queryClient.setQueryData<Channel[]>(["channels"], result.channels);
+      void queryClient.invalidateQueries({ queryKey: ["explore"] });
+    },
+  });
+}
+
+export function useUnstarChannel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (baseKey: string) => difm.unstarChannel(baseKey),
+    onSuccess: (result) => {
+      queryClient.setQueryData<Channel[]>(["channels"], result.channels);
+      void queryClient.invalidateQueries({ queryKey: ["explore"] });
+    },
+  });
+}
+
 export function useNowPlaying(enabled: boolean) {
   return useQuery({
     queryKey: ["nowPlaying"],
@@ -25,6 +55,7 @@ export function useImportChannels() {
     onSuccess: (result) => {
       if ("channels" in result) {
         queryClient.setQueryData<Channel[]>(["channels"], result.channels);
+        void queryClient.invalidateQueries({ queryKey: ["explore"] });
       }
     },
   });
@@ -36,6 +67,7 @@ export function useClearChannels() {
     mutationFn: difm.clearChannels,
     onSuccess: () => {
       queryClient.setQueryData<Channel[] | null>(["channels"], null);
+      queryClient.setQueryData<Channel[] | null>(["explore"], null);
     },
   });
 }

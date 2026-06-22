@@ -1,16 +1,25 @@
 import { useMemo } from "react";
+import type { MiniPlayerFrostConfig } from "../config/miniPlayerFrost";
 import type { Channel, NowPlayingMap } from "../types";
 import { usePlayer } from "../hooks/usePlayer";
 import { FindTrackMenu } from "./FindTrackMenu";
+import { MiniPlayerBanner } from "./MiniPlayerBanner";
 import { PlayStateIcon } from "./PlayStateIcon";
 
 interface MiniPlayerProps {
   channels: Channel[];
   nowPlaying: NowPlayingMap;
   onExpand: () => void;
+  /** Partial overrides — merged with MINI_PLAYER_FROST in config/miniPlayerFrost.ts */
+  frost?: Partial<MiniPlayerFrostConfig>;
 }
 
-export function MiniPlayer({ channels, nowPlaying, onExpand }: MiniPlayerProps) {
+export function MiniPlayer({
+  channels,
+  nowPlaying,
+  onExpand,
+  frost,
+}: MiniPlayerProps) {
   const { current, playState, togglePlay } = usePlayer();
 
   const channel = useMemo(
@@ -23,49 +32,54 @@ export function MiniPlayer({ channels, nowPlaying, onExpand }: MiniPlayerProps) 
     np?.artist && np?.title ? { artist: np.artist, title: np.title } : null;
 
   return (
-    <div className="drag flex h-full min-h-0 items-center gap-3 px-4 py-3">
-      <ArtworkWithPlay
-        art={channel?.art ?? null}
-        playState={playState}
-        disabled={!current}
-        onToggle={togglePlay}
-      />
-      <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-accent">
-          {channel?.name ?? "Select a channel"}
+    <div className="relative h-full min-h-0">
+      {channel?.banner && (
+        <MiniPlayerBanner banner={channel.banner} frost={frost} />
+      )}
+      <div className="drag relative z-10 flex h-full min-h-0 items-center gap-3 px-4 pl-3 py-3">
+        <ArtworkWithPlay
+          art={channel?.art ?? null}
+          playState={playState}
+          disabled={!current}
+          onToggle={togglePlay}
+        />
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+            {channel?.name ?? "Select a channel"}
+          </div>
+          <div className="mt-1 overflow-hidden">
+            <span className="block truncate text-sm font-semibold text-fg">
+              {np?.title ?? channel?.name ?? "—"}
+            </span>
+          </div>
+          <div className="overflow-hidden">
+            <span className="block truncate text-xs text-muted">
+              {np?.artist ?? (channel ? "Live radio" : "Nothing playing")}
+            </span>
+          </div>
         </div>
-        <div className="mt-1 overflow-hidden">
-          <span className="block truncate text-sm font-semibold text-fg">
-            {np?.title ?? channel?.name ?? "—"}
-          </span>
-        </div>
-        <div className="overflow-hidden">
-          <span className="block truncate text-xs text-muted">
-            {np?.artist ?? (channel ? "Live radio" : "Nothing playing")}
-          </span>
-        </div>
-      </div>
-      <div className="no-drag flex shrink-0 items-center gap-1">
-        <FindTrackMenu track={track} compact />
-        <button
-          type="button"
-          title="Expand player"
-          onClick={onExpand}
-          className="grid h-8 w-8 place-items-center rounded text-faint transition hover:bg-hover hover:text-fg"
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        <div className="no-drag flex shrink-0 items-center gap-1">
+          <FindTrackMenu track={track} compact />
+          <button
+            type="button"
+            title="Expand player"
+            onClick={onExpand}
+            className="grid h-8 w-8 place-items-center rounded text-faint transition hover:bg-hover hover:text-fg"
           >
-            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-          </svg>
-        </button>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -89,7 +103,7 @@ function ArtworkWithPlay({
       type="button"
       disabled={disabled}
       onClick={onToggle}
-      className="no-drag group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface shadow-lg shadow-black/20 ring-1 ring-line disabled:cursor-default"
+      className="no-drag group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface/80 shadow-md shadow-black/15 ring-1 ring-line backdrop-blur-sm disabled:cursor-default"
     >
       {art && (
         <img
