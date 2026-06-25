@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef } from "react";
-import { useChannels, useExploreCatalog, useNowPlaying } from "./hooks/useChannels";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useChannels, useExploreCatalog, useListenStatsQuery, useNowPlaying } from "./hooks/useChannels";
 import { PlayerProvider, usePlayer } from "./hooks/usePlayer";
+import { useListenStats } from "./hooks/useListenStats";
 import { MiniPlayerProvider, useMiniPlayer } from "./hooks/useMiniPlayer";
 import { TitleBar } from "./components/TitleBar";
 import { Onboarding } from "./components/Onboarding";
 import { PlayerView } from "./components/Player";
 import { MiniPlayer } from "./components/MiniPlayer";
+import { ListenStatsView } from "./components/ListenStatsView";
 import { ToastProvider } from "./components/Toast";
 import { mergePlayableChannels } from "./lib/channels";
 import type { Channel } from "./types";
@@ -22,9 +24,13 @@ function PlayerShell({
   hasChannels: boolean;
 }) {
   const { data: nowPlaying = {} } = useNowPlaying(hasChannels);
-  const { restoreLastChannel } = usePlayer();
+  const { restoreLastChannel, playState, current } = usePlayer();
   const { miniPlayer, setMiniPlayer } = useMiniPlayer();
   const restored = useRef(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+
+  useListenStatsQuery(hasChannels);
+  useListenStats(playState, current, playableChannels);
 
   useEffect(() => {
     if (hasChannels && !restored.current) {
@@ -53,8 +59,13 @@ function PlayerShell({
 
   return (
     <div className="flex h-screen flex-col">
-      <TitleBar showManageMenu={hasChannels} />
-      {hasChannels ? (
+      <TitleBar
+        showManageMenu={hasChannels && !statsOpen}
+        onOpenStats={() => setStatsOpen(true)}
+      />
+      {statsOpen ? (
+        <ListenStatsView onBack={() => setStatsOpen(false)} />
+      ) : hasChannels ? (
         <PlayerView
           channels={channels}
           exploreChannels={exploreChannels}

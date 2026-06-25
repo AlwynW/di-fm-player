@@ -1,5 +1,6 @@
 import type { Channel, TrackInfo } from "../types";
 import { usePlayer } from "../hooks/usePlayer";
+import { ArtworkStatsTooltip } from "./ArtworkStatsTooltip";
 import { StarButton } from "./StarButton";
 
 interface ChannelRowProps {
@@ -27,18 +28,20 @@ export function ChannelRow({
         active ? "bg-accent/12 ring-1 ring-accent/40" : ""
       }`}
     >
-      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-surface ring-1 ring-line">
-        {channel.art && (
-          <img
-            src={`${channel.art}?size=80x80`}
-            alt=""
-            className="h-full w-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = "none";
-            }}
-          />
-        )}
-      </div>
+      <ArtworkStatsTooltip channelKey={channel.key} placement="right">
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-surface ring-1 ring-line">
+          {channel.art && (
+            <img
+              src={`${channel.art}?size=80x80`}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = "none";
+              }}
+            />
+          )}
+        </div>
+      </ArtworkStatsTooltip>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-fg">{channel.name}</div>
         <div className="truncate text-[11px] text-faint">

@@ -7,9 +7,10 @@ import { removeStorageItem } from "../lib/storage";
 
 interface ManageMenuProps {
   onClose: () => void;
+  onOpenStats: () => void;
 }
 
-export function ManageMenu({ onClose }: ManageMenuProps) {
+export function ManageMenu({ onClose, onOpenStats }: ManageMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const importMutation = useImportChannels();
   const clearMutation = useClearChannels();
@@ -93,6 +94,29 @@ export function ManageMenu({ onClose }: ManageMenuProps) {
           <path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" />
         </svg>
         {miniPlayer ? "Exit mini player" : "Mini player"}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          onOpenStats();
+        }}
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-fg hover:bg-hover"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 3v18h18" />
+          <path d="M7 16l4-4 4 4 6-6" />
+        </svg>
+        Listen stats
       </button>
       <button
         type="button"

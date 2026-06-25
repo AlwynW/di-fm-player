@@ -16,4 +16,11 @@ contextBridge.exposeInMainWorld("difm", {
     ipcRenderer.invoke("window:set-mini-player", enabled),
   getMiniPlayer: () => ipcRenderer.invoke("window:get-mini-player"),
   openExternal: (url: string) => ipcRenderer.invoke("open:external", url),
+  getListenStats: () => ipcRenderer.invoke("stats:get"),
+  statsPlaybackStarted: (channelKey: string, channelName: string) =>
+    ipcRenderer.invoke("stats:playback-started", { channelKey, channelName }),
+  statsPlaybackPaused: () => ipcRenderer.invoke("stats:playback-paused"),
+  statsPlaybackStopped: () => ipcRenderer.invoke("stats:playback-stopped"),
+  resetListenStats: () => ipcRenderer.invoke("stats:reset"),
+  revealListenStatsFile: () => ipcRenderer.invoke("stats:reveal-in-folder"),
 });

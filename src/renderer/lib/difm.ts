@@ -1,4 +1,4 @@
-import type { Channel, ImportResult, NowPlayingMap } from "../types";
+import type { Channel, ImportResult, ListenStatsFile, NowPlayingMap } from "../types";
 
 function api() {
   if (!window.difm) {
@@ -22,4 +22,11 @@ export const difm = {
     api().setMiniPlayer(enabled),
   getMiniPlayer: (): Promise<boolean> => api().getMiniPlayer(),
   openExternal: (url: string): Promise<void> => api().openExternal(url),
+  getListenStats: (): Promise<ListenStatsFile> => api().getListenStats(),
+  statsPlaybackStarted: (channelKey: string, channelName: string) =>
+    api().statsPlaybackStarted(channelKey, channelName),
+  statsPlaybackPaused: () => api().statsPlaybackPaused(),
+  statsPlaybackStopped: () => api().statsPlaybackStopped(),
+  resetListenStats: (): Promise<boolean> => api().resetListenStats(),
+  revealListenStatsFile: (): Promise<void> => api().revealListenStatsFile(),
 };

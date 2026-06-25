@@ -7,9 +7,10 @@ import logoUrl from "../assets/logo.svg";
 
 interface TitleBarProps {
   showManageMenu: boolean;
+  onOpenStats?: () => void;
 }
 
-export function TitleBar({ showManageMenu }: TitleBarProps) {
+export function TitleBar({ showManageMenu, onOpenStats }: TitleBarProps) {
   const { theme, toggleTheme } = useTheme();
   const { setMiniPlayer } = useMiniPlayer();
   const [pinned, setPinned] = useState(false);
@@ -51,7 +52,7 @@ export function TitleBar({ showManageMenu }: TitleBarProps) {
             </svg>
           )}
         </button>
-        {showManageMenu && (
+        {showManageMenu && onOpenStats && (
           <button
             type="button"
             title="Manage channels"
@@ -105,8 +106,14 @@ export function TitleBar({ showManageMenu }: TitleBarProps) {
           </svg>
         </button>
       </div>
-      {showManageMenu && menuOpen && (
-        <ManageMenu onClose={() => setMenuOpen(false)} />
+      {showManageMenu && menuOpen && onOpenStats && (
+        <ManageMenu
+          onClose={() => setMenuOpen(false)}
+          onOpenStats={() => {
+            setMenuOpen(false);
+            onOpenStats();
+          }}
+        />
       )}
     </header>
   );

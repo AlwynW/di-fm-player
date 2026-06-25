@@ -2,6 +2,16 @@ import { app, BrowserWindow, ipcMain, shell, dialog } from "electron";
 import path from "path";
 import fs from "fs";
 import https from "https";
+import {
+  ensureListenStatsFile,
+  getListenStats,
+  initListenStats,
+  onPlaybackPaused,
+  onPlaybackStarted,
+  onPlaybackStopped,
+  resetListenStats,
+  shutdownListenStats,
+} from "./listenStats";
 
 const API_BASE = "https://api.audioaddict.com/v1/di";
 const APP_ID = "com.flamesproductions.difm-player-unofficial";
@@ -405,6 +415,23 @@ ipcMain.handle("channels:clear", () => {
 
 ipcMain.handle("nowplaying:get", getNowPlaying);
 
+ipcMain.handle("stats:get", () => getListenStats());
+ipcMain.handle(
+  "stats:playback-started",
+  (_e, payload: { channelKey: string; channelName: string }) => {
+    onPlaybackStarted(payload.channelKey, payload.channelName);
+  },
+);
+ipcMain.handle("stats:playback-paused", () => onPlaybackPaused());
+ipcMain.handle("stats:playback-stopped", () => onPlaybackStopped());
+ipcMain.handle("stats:reset", () => {
+  resetListenStats();
+  return true;
+});
+ipcMain.handle("stats:reveal-in-folder", () => {
+  shell.showItemInFolder(ensureListenStatsFile());
+});
+
 function shrinkToMini(): void {
   if (!mainWindow) return;
 
@@ -481,7 +508,12 @@ app.whenReady().then(() => {
   if (process.platform === "darwin" && app.dock) {
     app.dock.setIcon(path.join(iconsDir(), "macos", "icon_512x512.png"));
   }
+  initListenStats();
   createWindow();
+});
+
+app.on("before-quit", () => {
+  shutdownListenStats();
 });
 
 app.on("window-all-closed", () => {

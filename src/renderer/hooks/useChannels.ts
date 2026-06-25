@@ -71,3 +71,26 @@ export function useClearChannels() {
     },
   });
 }
+
+export function useListenStatsQuery(enabled = true) {
+  return useQuery({
+    queryKey: ["listenStats"],
+    queryFn: difm.getListenStats,
+    enabled,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+}
+
+export function useResetListenStats() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: difm.resetListenStats,
+    onSuccess: () => {
+      queryClient.setQueryData(["listenStats"], {
+        channels: {},
+        session: null,
+      });
+    },
+  });
+}

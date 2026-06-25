@@ -20,3 +20,23 @@ export type ImportResult =
   | { channels: Channel[] };
 
 export type PlayState = "playing" | "paused" | "loading";
+
+export interface ChannelStats {
+  name: string;
+  lastListenedAt: string | null;
+  totalPlayMinutes: number;
+  startCount: number;
+}
+
+export interface ActiveSession {
+  channelKey: string;
+  channelName: string;
+  startedAt: string;
+  lastUpdatedAt: string;
+  isPlaying: boolean;
+}
+
+export interface ListenStatsFile {
+  channels: Record<string, ChannelStats>;
+  session: ActiveSession | null;
+}
