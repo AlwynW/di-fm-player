@@ -1,6 +1,6 @@
 {
   "name": "difm-player-unofficial",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Compact (unofficial) DI.FM stream player",
   "main": "./out/main/index.js",
   "author": "",

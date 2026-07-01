@@ -1,9 +1,7 @@
 ; Custom NSIS hooks for the DI.FM Player installer.
 ;
-; Adds an extra page after installation asking whether the app should launch
-; automatically when the user signs in to Windows. The choice is stored as a
-; per-user "Run" registry value pointing at the installed executable, and is
-; removed again on uninstall.
+; Adds an extra page after installation with options to launch the app now
+; and/or register it to start when the user signs in to Windows.
 ;
 ; Note: this file is included in both the installer and uninstaller build
 ; passes, so anything pass-specific (the finish-page functions) lives inside
@@ -15,8 +13,10 @@
 !define AUTOSTART_ROOT "HKCU"
 !define AUTOSTART_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
-; Custom finish page: a single "start on system startup" checkbox.
+; Custom finish page: run now + start on system startup checkboxes.
 !macro customFinishPage
+  Var RunNowCheckbox
+  Var RunNowState
   Var AutoStartCheckbox
   Var AutoStartState
 
@@ -27,16 +27,25 @@
       Abort
     ${EndIf}
 
-    ${NSD_CreateLabel} 0 0 100% 24u "${PRODUCT_NAME} has been installed. You can have it open automatically every time you sign in to Windows."
+    ${NSD_CreateLabel} 0 0 100% 24u "${PRODUCT_NAME} has been installed."
     Pop $0
 
-    ${NSD_CreateCheckbox} 0 36u 100% 12u "Start ${PRODUCT_NAME} when I sign in to Windows"
+    ${NSD_CreateCheckbox} 0 28u 100% 12u "Run ${PRODUCT_NAME} now"
+    Pop $RunNowCheckbox
+    ${NSD_SetState} $RunNowCheckbox ${BST_CHECKED}
+
+    ${NSD_CreateCheckbox} 0 48u 100% 12u "Start ${PRODUCT_NAME} when I sign in to Windows"
     Pop $AutoStartCheckbox
 
     nsDialogs::Show
   FunctionEnd
 
   Function AutoStartPageLeave
+    ${NSD_GetState} $RunNowCheckbox $RunNowState
+    ${If} $RunNowState == ${BST_CHECKED}
+      Exec '"$INSTDIR\${APP_FILENAME}.exe"'
+    ${EndIf}
+
     ${NSD_GetState} $AutoStartCheckbox $AutoStartState
     ${If} $AutoStartState == ${BST_CHECKED}
       WriteRegStr ${AUTOSTART_ROOT} "${AUTOSTART_KEY}" "${PRODUCT_NAME}" '"$INSTDIR\${APP_FILENAME}.exe"'
