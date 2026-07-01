@@ -33,6 +33,18 @@ interface Spark {
   colIdx: number;
 }
 
+interface DotMatrixState {
+  gap: number;
+  dotR: number;
+  cols: number;
+  rows: number;
+  cells: { lit: boolean; timer: number }[];
+}
+
+function getDotMatrixState(effect: VizEffect): DotMatrixState {
+  return (effect as unknown as { dotMatrix: DotMatrixState }).dotMatrix;
+}
+
 export const vizEffects: VizEffect[] = [
   {
     name: "Neon Particles",
@@ -223,6 +235,67 @@ export const vizEffects: VizEffect[] = [
         ctx.arc(ax, ay, 2 * (1 + tr), 0, Math.PI * 2);
         ctx.fillStyle = "#ffffff" + hex2(0.2 + m * 0.7);
         ctx.fill();
+      }
+    },
+  },
+  {
+    name: "Dot Matrix",
+    init(vw, vh) {
+      const gap = Math.max(3, Math.min(5, vw / 36));
+      const dotR = Math.max(0.75, gap * 0.26);
+      const cols = Math.max(10, Math.floor(vw / gap));
+      const rows = Math.max(4, Math.floor(vh / gap));
+      const count = cols * rows;
+      (this as unknown as { dotMatrix: DotMatrixState }).dotMatrix = {
+        gap,
+        dotR,
+        cols,
+        rows,
+        cells: Array.from({ length: count }, () => ({
+          lit: Math.random() < 0.05,
+          timer: Math.floor(Math.random() * 120),
+        })),
+      };
+    },
+    render(ctx, _t, b, m, tr, _vw, _vh, paletteIndex) {
+      const dm = getDotMatrixState(this);
+      const pal = palettes[paletteIndex].colors;
+      const { gap, dotR, cols, rows, cells } = dm;
+      const activity = (0.2 + b * 0.3 + m * 0.2 + tr * 0.15) * VIZ.intensity;
+      const dimAlpha = 0.06;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const cell = cells[idx];
+          const color = pal[(c + r) % pal.length];
+          const x = c * gap + gap * 0.5;
+          const y = r * gap + gap * 0.5;
+
+          cell.timer -= 0.35 + activity * 0.12;
+          if (cell.timer <= 0) {
+            cell.lit = !cell.lit;
+            const base = cell.lit ? 8 : 70;
+            const spread = cell.lit ? 10 : 90;
+            cell.timer = Math.floor(
+              (base + Math.random() * spread) /
+                (VIZ.speed * (0.3 + activity * 0.2)),
+            );
+          }
+
+          ctx.fillStyle = color + hex2(dimAlpha);
+          ctx.beginPath();
+          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (cell.lit) {
+            const bright = Math.min(1, 0.45 + m * 0.35 + b * 0.2);
+            ctx.fillStyle = color + hex2(bright);
+            ctx.beginPath();
+            ctx.arc(x, y, dotR * 1.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
     },
   },

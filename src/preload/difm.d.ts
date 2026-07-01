@@ -36,6 +36,12 @@ interface ListenStatsFile {
   session: ActiveSession | null;
 }
 
+type TaskbarState = {
+  hasControls: boolean;
+  isPlaying: boolean;
+  tooltip: string;
+};
+
 export interface DifmApi {
   getChannels: () => Promise<Channel[] | null>;
   getExploreCatalog: () => Promise<Channel[] | null>;
@@ -59,6 +65,10 @@ export interface DifmApi {
   statsPlaybackStopped: () => Promise<void>;
   resetListenStats: () => Promise<boolean>;
   revealListenStatsFile: () => Promise<void>;
+  syncTaskbarState: (state: TaskbarState) => void;
+  registerTaskbarHandler: (
+    handler: ((action: "prev" | "toggle" | "next") => void) | null,
+  ) => void;
 }
 
 declare global {

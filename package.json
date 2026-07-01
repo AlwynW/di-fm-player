@@ -21,7 +21,8 @@
     },
     "files": [
       "out/**/*",
-      "src/icons/**/*"
+      "src/icons/**/*",
+      "src/main/thumbar/**/*"
     ],
     "win": {
       "icon": "src/icons/icon.ico",

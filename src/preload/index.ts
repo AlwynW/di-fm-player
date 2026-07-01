@@ -1,5 +1,28 @@
 import { contextBridge, ipcRenderer } from "electron";
 
+type TaskbarAction = "prev" | "toggle" | "next";
+
+type TaskbarHandler = ((action: TaskbarAction) => void) | null;
+
+let taskbarHandler: TaskbarHandler = null;
+const taskbarQueue: TaskbarAction[] = [];
+
+function dispatchTaskbarAction(action: TaskbarAction): void {
+  if (taskbarHandler) {
+    taskbarHandler(action);
+    return;
+  }
+  taskbarQueue.push(action);
+}
+
+ipcRenderer.on("taskbar:action", (_event, action: TaskbarAction) => {
+  dispatchTaskbarAction(action);
+});
+
+ipcRenderer.on("taskbar:request-sync", () => {
+  window.dispatchEvent(new CustomEvent("difm:taskbar-request-sync"));
+});
+
 contextBridge.exposeInMainWorld("difm", {
   getChannels: () => ipcRenderer.invoke("channels:get"),
   getExploreCatalog: () => ipcRenderer.invoke("catalog:explore"),
@@ -23,4 +46,19 @@ contextBridge.exposeInMainWorld("difm", {
   statsPlaybackStopped: () => ipcRenderer.invoke("stats:playback-stopped"),
   resetListenStats: () => ipcRenderer.invoke("stats:reset"),
   revealListenStatsFile: () => ipcRenderer.invoke("stats:reveal-in-folder"),
+  syncTaskbarState: (state: {
+    hasControls: boolean;
+    isPlaying: boolean;
+    tooltip: string;
+  }) => {
+    ipcRenderer.send("taskbar:sync", state);
+  },
+  registerTaskbarHandler: (handler: TaskbarHandler) => {
+    taskbarHandler = handler;
+    if (!handler) return;
+    while (taskbarQueue.length > 0) {
+      const action = taskbarQueue.shift();
+      if (action) handler(action);
+    }
+  },
 });
