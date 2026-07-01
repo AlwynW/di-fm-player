@@ -16,6 +16,8 @@ interface PlayerContextValue {
   playState: PlayState;
   playChannel: (key: string) => void;
   togglePlay: () => void;
+  playNextChannel: () => void;
+  playPreviousChannel: () => void;
   stopPlayback: () => void;
   selectChannel: (key: string) => void;
   restoreLastChannel: (channels: Channel[]) => void;
@@ -61,7 +63,12 @@ export function PlayerProvider({
   }, []);
 
   const togglePlay = useCallback(() => {
-    if (!current) return;
+    if (!current) {
+      if (channels.length > 0) {
+        playChannel(channels[0].key);
+      }
+      return;
+    }
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
@@ -70,7 +77,38 @@ export function PlayerProvider({
       stopPlayback();
       setPlayState("paused");
     }
-  }, [current, playChannel, stopPlayback]);
+  }, [channels, current, playChannel, stopPlayback]);
+
+  const playAdjacentChannel = useCallback(
+    (direction: 1 | -1) => {
+      if (!channels.length) return;
+      if (!current) {
+        playChannel(
+          channels[direction === 1 ? 0 : channels.length - 1].key,
+        );
+        return;
+      }
+      const index = channels.findIndex((channel) => channel.key === current);
+      if (index === -1) {
+        playChannel(channels[0].key);
+        return;
+      }
+      const nextIndex =
+        (index + direction + channels.length) % channels.length;
+      playChannel(channels[nextIndex].key);
+    },
+    [channels, current, playChannel],
+  );
+
+  const playNextChannel = useCallback(
+    () => playAdjacentChannel(1),
+    [playAdjacentChannel],
+  );
+
+  const playPreviousChannel = useCallback(
+    () => playAdjacentChannel(-1),
+    [playAdjacentChannel],
+  );
 
   const selectChannel = useCallback(
     (key: string) => {
@@ -130,16 +168,66 @@ export function PlayerProvider({
         playState,
         playChannel,
         togglePlay,
+        playNextChannel,
+        playPreviousChannel,
         stopPlayback,
         selectChannel,
         restoreLastChannel,
         clearSelection,
       }}
     >
+      <PlayerTaskbarBridge channels={channels} />
       {children}
       <audio ref={audioRef} crossOrigin="anonymous" />
     </PlayerContext.Provider>
   );
+}
+
+function PlayerTaskbarBridge({ channels }: { channels: Channel[] }) {
+  const { playState, current, togglePlay, playNextChannel, playPreviousChannel } =
+    usePlayer();
+  const toggleRef = useRef(togglePlay);
+  const nextRef = useRef(playNextChannel);
+  const prevRef = useRef(playPreviousChannel);
+
+  toggleRef.current = togglePlay;
+  nextRef.current = playNextChannel;
+  prevRef.current = playPreviousChannel;
+
+  useEffect(() => {
+    window.difm.registerTaskbarHandler((action) => {
+      switch (action) {
+        case "prev":
+          prevRef.current();
+          break;
+        case "next":
+          nextRef.current();
+          break;
+        case "toggle":
+          toggleRef.current();
+          break;
+      }
+    });
+    return () => window.difm.registerTaskbarHandler(null);
+  }, []);
+
+  useEffect(() => {
+    const channel = channels.find((item) => item.key === current);
+    const sync = () => {
+      window.difm.syncTaskbarState({
+        hasControls: channels.length > 0,
+        isPlaying: playState === "playing" || playState === "loading",
+        tooltip: channel?.name ?? "DI.FM Player",
+      });
+    };
+
+    sync();
+    window.addEventListener("difm:taskbar-request-sync", sync);
+    return () =>
+      window.removeEventListener("difm:taskbar-request-sync", sync);
+  }, [playState, current, channels]);
+
+  return null;
 }
 
 export function usePlayer(): PlayerContextValue {

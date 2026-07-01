@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, shell, dialog } from "electron";
 import path from "path";
 import fs from "fs";
 import https from "https";
+import { clearThumbar, initThumbar, syncThumbarState } from "./thumbar";
 import {
   ensureListenStatsFile,
   getListenStats,
@@ -329,8 +330,19 @@ function createWindow(): void {
   }
 
   mainWindow.on("closed", () => {
+    clearThumbar();
     mainWindow = null;
   });
+
+  if (process.platform === "win32") {
+    mainWindow.once("ready-to-show", () => {
+      mainWindow?.show();
+      initThumbar(mainWindow!);
+    });
+    mainWindow.webContents.on("did-finish-load", () => {
+      mainWindow?.webContents.send("taskbar:request-sync");
+    });
+  }
 }
 
 ipcMain.handle("channels:get", async () => {
@@ -502,6 +514,16 @@ ipcMain.handle("window:set-mini-player", (_e, enabled: boolean) =>
 );
 ipcMain.handle("window:get-mini-player", () => isMiniPlayer);
 ipcMain.handle("open:external", (_e, url: string) => shell.openExternal(url));
+
+ipcMain.on(
+  "taskbar:sync",
+  (
+    _e,
+    state: { hasControls: boolean; isPlaying: boolean; tooltip: string },
+  ) => {
+    syncThumbarState(state);
+  },
+);
 
 app.whenReady().then(() => {
   if (process.platform === "win32") app.setAppUserModelId(APP_ID);
