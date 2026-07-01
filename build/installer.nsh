@@ -10,7 +10,6 @@
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
 
-!define AUTOSTART_ROOT "HKCU"
 !define AUTOSTART_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
 ; Custom finish page: run now + start on system startup checkboxes.
@@ -43,14 +42,23 @@
   Function AutoStartPageLeave
     ${NSD_GetState} $RunNowCheckbox $RunNowState
     ${If} $RunNowState == ${BST_CHECKED}
-      Exec '"$INSTDIR\${APP_FILENAME}.exe"'
+      ${If} ${isUpdated}
+        StrCpy $1 "--updated"
+      ${Else}
+        StrCpy $1 ""
+      ${EndIf}
+      ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
     ${EndIf}
 
     ${NSD_GetState} $AutoStartCheckbox $AutoStartState
+    ; HKCU + SetShellVarContext current: write to the installing user's Run key,
+    ; not the admin hive when the installer is elevated. Quoted path is required
+    ; because APP_EXECUTABLE_FILENAME contains spaces.
+    SetShellVarContext current
     ${If} $AutoStartState == ${BST_CHECKED}
-      WriteRegStr ${AUTOSTART_ROOT} "${AUTOSTART_KEY}" "${PRODUCT_NAME}" '"$INSTDIR\${APP_FILENAME}.exe"'
+      WriteRegStr HKCU "${AUTOSTART_KEY}" "${PRODUCT_NAME}" "$\"$INSTDIR\${APP_EXECUTABLE_FILENAME}$\""
     ${Else}
-      DeleteRegValue ${AUTOSTART_ROOT} "${AUTOSTART_KEY}" "${PRODUCT_NAME}"
+      DeleteRegValue HKCU "${AUTOSTART_KEY}" "${PRODUCT_NAME}"
     ${EndIf}
   FunctionEnd
 
@@ -59,5 +67,6 @@
 
 ; Remove the autostart entry when the app is uninstalled.
 !macro customUnInstall
-  DeleteRegValue ${AUTOSTART_ROOT} "${AUTOSTART_KEY}" "${PRODUCT_NAME}"
+  SetShellVarContext current
+  DeleteRegValue HKCU "${AUTOSTART_KEY}" "${PRODUCT_NAME}"
 !macroend
