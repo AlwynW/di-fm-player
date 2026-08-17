@@ -2,10 +2,12 @@ import { usePlayer } from "../hooks/usePlayer";
 import { useVolume } from "../hooks/useVolume";
 import { PlayStateIcon } from "./PlayStateIcon";
 import { VolumeVisualizer } from "./VolumeVisualizer";
+import { useVisualizer } from "./VisualizerProvider";
 
 export function Controls() {
   const { audioRef, current, playState, togglePlay } = usePlayer();
   const { volume, muted, setVolume, toggleMute } = useVolume(audioRef);
+  const { vizStage, toggleVizStage } = useVisualizer();
 
   return (
     <div className="mt-4 flex items-center gap-3">
@@ -42,6 +44,21 @@ export function Controls() {
         onVolumeChange={setVolume}
         isPlaying={playState === "playing"}
       />
+
+      <button
+        type="button"
+        title={vizStage ? "Close visualizer" : "Open visualizer"}
+        onClick={() => void toggleVizStage()}
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded transition hover:bg-hover hover:text-fg ${
+          vizStage ? "bg-hover text-accent" : "text-muted"
+        }`}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="3" width="7" height="18" rx="1" />
+          <rect x="14" y="3" width="7" height="18" rx="1" />
+          <path d="M16 8h3M16 12h3M16 16h3" />
+        </svg>
+      </button>
     </div>
   );
 }

@@ -21,6 +21,13 @@ export const difm = {
   setMiniPlayer: (enabled: boolean): Promise<boolean> =>
     api().setMiniPlayer(enabled),
   getMiniPlayer: (): Promise<boolean> => api().getMiniPlayer(),
+  setVizStage: (enabled: boolean): Promise<boolean> =>
+    api().setVizStage(enabled),
+  getVizStage: (): Promise<boolean> => api().getVizStage(),
+  setFullscreen: (enabled: boolean): Promise<boolean> =>
+    api().setFullscreen(enabled),
+  onFullscreenChanged: (handler: (enabled: boolean) => void): (() => void) =>
+    api().onFullscreenChanged(handler),
   openExternal: (url: string): Promise<void> => api().openExternal(url),
   getListenStats: (): Promise<ListenStatsFile> => api().getListenStats(),
   statsPlaybackStarted: (channelKey: string, channelName: string) =>

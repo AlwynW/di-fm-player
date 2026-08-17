@@ -126,6 +126,10 @@ body {
   animation: di-eq var(--dur, 1s) ease-in-out infinite;
   animation-delay: var(--delay, 0s);
 }
+.eq-bg.live span {
+  animation: none;
+  transition: height 0.08s linear;
+}
 
 /* Volume slider — custom thumb with a visible ring over the visualizer */
 .volume-slider {

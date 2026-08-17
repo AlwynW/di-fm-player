@@ -55,6 +55,10 @@ export interface DifmApi {
   togglePin: () => Promise<boolean>;
   setMiniPlayer: (enabled: boolean) => Promise<boolean>;
   getMiniPlayer: () => Promise<boolean>;
+  setVizStage: (enabled: boolean) => Promise<boolean>;
+  getVizStage: () => Promise<boolean>;
+  setFullscreen: (enabled: boolean) => Promise<boolean>;
+  onFullscreenChanged: (handler: (enabled: boolean) => void) => () => void;
   openExternal: (url: string) => Promise<void>;
   getListenStats: () => Promise<ListenStatsFile>;
   statsPlaybackStarted: (

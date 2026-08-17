@@ -10,6 +10,8 @@ import { MiniPlayer } from "./components/MiniPlayer";
 import { ListenStatsView } from "./components/ListenStatsView";
 import { ToastProvider } from "./components/Toast";
 import { FindTrackMenuProvider } from "./components/FindTrackMenu";
+import { VisualizerProvider, useVisualizer } from "./components/VisualizerProvider";
+import { VisualizerStage } from "./components/VisualizerStage";
 import { mergePlayableChannels } from "./lib/channels";
 import type { Channel } from "./types";
 
@@ -27,6 +29,7 @@ function PlayerShell({
   const { data: nowPlaying = {} } = useNowPlaying(hasChannels);
   const { restoreLastChannel, playState, current } = usePlayer();
   const { miniPlayer, setMiniPlayer } = useMiniPlayer();
+  const { vizStage, vizFullscreen, setVizStage } = useVisualizer();
   const restored = useRef(false);
   const [statsOpen, setStatsOpen] = useState(false);
 
@@ -46,6 +49,12 @@ function PlayerShell({
     }
   }, [hasChannels, miniPlayer, setMiniPlayer]);
 
+  useEffect(() => {
+    if (!hasChannels && vizStage) {
+      void setVizStage(false);
+    }
+  }, [hasChannels, vizStage, setVizStage]);
+
   if (miniPlayer && hasChannels) {
     return (
       <div className="h-screen overflow-hidden">
@@ -60,22 +69,37 @@ function PlayerShell({
 
   return (
     <div className="flex h-screen flex-col">
-      <TitleBar
-        showManageMenu={hasChannels && !statsOpen}
-        onOpenStats={() => setStatsOpen(true)}
-      />
-      {statsOpen ? (
-        <ListenStatsView onBack={() => setStatsOpen(false)} />
-      ) : hasChannels ? (
-        <PlayerView
-          channels={channels}
-          exploreChannels={exploreChannels}
-          playableChannels={playableChannels}
-          nowPlaying={nowPlaying}
+      {!vizFullscreen && (
+        <TitleBar
+          showManageMenu={hasChannels && !statsOpen}
+          onOpenStats={() => setStatsOpen(true)}
         />
-      ) : (
-        <Onboarding />
       )}
+      <div className="flex min-h-0 flex-1">
+        {!vizFullscreen && (
+          <div
+            className={`flex h-full min-h-0 flex-col overflow-hidden ${
+              vizStage && hasChannels
+                ? "w-1/3 min-w-[300px]"
+                : "min-w-0 flex-1"
+            }`}
+          >
+            {statsOpen ? (
+              <ListenStatsView onBack={() => setStatsOpen(false)} />
+            ) : hasChannels ? (
+              <PlayerView
+                channels={channels}
+                exploreChannels={exploreChannels}
+                playableChannels={playableChannels}
+                nowPlaying={nowPlaying}
+              />
+            ) : (
+              <Onboarding />
+            )}
+          </div>
+        )}
+        {vizStage && hasChannels && <VisualizerStage />}
+      </div>
     </div>
   );
 }
@@ -105,12 +129,14 @@ function AppContent() {
 
   return (
     <PlayerProvider channels={playableChannels}>
-      <PlayerShell
-        channels={channelList}
-        exploreChannels={exploreChannels}
-        playableChannels={playableChannels}
-        hasChannels={hasChannels}
-      />
+      <VisualizerProvider>
+        <PlayerShell
+          channels={channelList}
+          exploreChannels={exploreChannels}
+          playableChannels={playableChannels}
+          hasChannels={hasChannels}
+        />
+      </VisualizerProvider>
     </PlayerProvider>
   );
 }

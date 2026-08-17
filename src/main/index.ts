@@ -23,7 +23,10 @@ app.setName("difm-player-unofficial");
 
 let mainWindow: BrowserWindow | null = null;
 let isMiniPlayer = false;
+let vizActive = false;
 let savedBounds: Electron.Rectangle | null = null;
+let savedNormalBounds: Electron.Rectangle | null = null;
+let savedVizBounds: Electron.Rectangle | null = null;
 
 const MINI_PLAYER_WIDTH = 360;
 const MINI_PLAYER_HEIGHT = 104;
@@ -31,6 +34,10 @@ const DEFAULT_WIDTH = 360;
 const DEFAULT_HEIGHT = 600;
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 420;
+const VIZ_STAGE_WIDTH = 1080;
+const VIZ_STAGE_HEIGHT = 640;
+const VIZ_STAGE_MIN_WIDTH = 840;
+const VIZ_STAGE_MIN_HEIGHT = 520;
 
 function iconsDir(): string {
   return path.join(app.getAppPath(), "src", "icons");
@@ -52,7 +59,9 @@ function windowPrefsPath(): string {
 
 interface WindowPrefs {
   miniPlayer?: boolean;
+  vizStage?: boolean;
   bounds?: Electron.Rectangle;
+  vizBounds?: Electron.Rectangle;
 }
 
 function readWindowPrefs(): WindowPrefs {
@@ -65,6 +74,32 @@ function readWindowPrefs(): WindowPrefs {
 
 function writeWindowPrefs(prefs: WindowPrefs): void {
   fs.writeFileSync(windowPrefsPath(), JSON.stringify(prefs, null, 2), "utf8");
+}
+
+function persistWindowPrefs(): void {
+  writeWindowPrefs({
+    miniPlayer: isMiniPlayer,
+    vizStage: vizActive,
+    bounds: savedNormalBounds ?? savedBounds ?? undefined,
+    vizBounds: savedVizBounds ?? undefined,
+  });
+}
+
+function installMediaCors(win: BrowserWindow): void {
+  win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    if (details.resourceType !== "media") {
+      callback({ responseHeaders: details.responseHeaders });
+      return;
+    }
+    const responseHeaders = { ...(details.responseHeaders ?? {}) };
+    for (const key of Object.keys(responseHeaders)) {
+      if (key.toLowerCase() === "access-control-allow-origin") {
+        delete responseHeaders[key];
+      }
+    }
+    responseHeaders["Access-Control-Allow-Origin"] = ["*"];
+    callback({ responseHeaders });
+  });
 }
 
 function fetchJson(url: string): Promise<unknown> {
@@ -299,14 +334,37 @@ async function getNowPlaying(): Promise<
 function createWindow(): void {
   const prefs = readWindowPrefs();
   const startMini = prefs.miniPlayer === true;
+  const startViz = !startMini && prefs.vizStage === true;
+  savedNormalBounds = prefs.bounds ?? null;
+  savedVizBounds = prefs.vizBounds ?? null;
+  vizActive = prefs.vizStage === true;
+
+  const startWidth = startMini
+    ? MINI_PLAYER_WIDTH
+    : startViz
+      ? (prefs.vizBounds?.width ?? VIZ_STAGE_WIDTH)
+      : (prefs.bounds?.width ?? DEFAULT_WIDTH);
+  const startHeight = startMini
+    ? MINI_PLAYER_HEIGHT
+    : startViz
+      ? (prefs.vizBounds?.height ?? VIZ_STAGE_HEIGHT)
+      : (prefs.bounds?.height ?? DEFAULT_HEIGHT);
 
   mainWindow = new BrowserWindow({
-    width: startMini ? MINI_PLAYER_WIDTH : (prefs.bounds?.width ?? DEFAULT_WIDTH),
-    height: startMini ? MINI_PLAYER_HEIGHT : (prefs.bounds?.height ?? DEFAULT_HEIGHT),
-    minWidth: startMini ? MINI_PLAYER_WIDTH : MIN_WIDTH,
-    minHeight: startMini ? MINI_PLAYER_HEIGHT : MIN_HEIGHT,
+    width: startWidth,
+    height: startHeight,
+    minWidth: startMini
+      ? MINI_PLAYER_WIDTH
+      : startViz
+        ? VIZ_STAGE_MIN_WIDTH
+        : MIN_WIDTH,
+    minHeight: startMini
+      ? MINI_PLAYER_HEIGHT
+      : startViz
+        ? VIZ_STAGE_MIN_HEIGHT
+        : MIN_HEIGHT,
     frame: false,
-    maximizable: false,
+    maximizable: startViz,
     resizable: !startMini,
     icon: appIconPath(),
     backgroundColor: "#0f0a1e",
@@ -317,11 +375,20 @@ function createWindow(): void {
     },
   });
 
+  installMediaCors(mainWindow);
+
   if (startMini) {
     isMiniPlayer = true;
-    savedBounds = prefs.bounds ?? null;
+    savedBounds = prefs.bounds ?? prefs.vizBounds ?? null;
     mainWindow.setMaximumSize(MINI_PLAYER_WIDTH, MINI_PLAYER_HEIGHT);
   }
+
+  mainWindow.on("enter-full-screen", () => {
+    mainWindow?.webContents.send("window:fullscreen-changed", true);
+  });
+  mainWindow.on("leave-full-screen", () => {
+    mainWindow?.webContents.send("window:fullscreen-changed", false);
+  });
 
   if (process.env["ELECTRON_RENDERER_URL"]) {
     mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
@@ -444,18 +511,58 @@ ipcMain.handle("stats:reveal-in-folder", () => {
   shell.showItemInFolder(ensureListenStatsFile());
 });
 
+function applyNormalLayout(): void {
+  if (!mainWindow) return;
+  if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  mainWindow.setMaximizable(false);
+  mainWindow.setResizable(true);
+  mainWindow.setMinimumSize(MIN_WIDTH, MIN_HEIGHT);
+  mainWindow.setMaximumSize(0, 0);
+  const restore = savedNormalBounds;
+  if (restore) {
+    mainWindow.setBounds(restore);
+  } else {
+    mainWindow.setSize(DEFAULT_WIDTH, DEFAULT_HEIGHT);
+  }
+}
+
+function applyVizLayout(): void {
+  if (!mainWindow) return;
+  if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+  mainWindow.setMaximizable(true);
+  mainWindow.setResizable(true);
+  mainWindow.setMinimumSize(VIZ_STAGE_MIN_WIDTH, VIZ_STAGE_MIN_HEIGHT);
+  mainWindow.setMaximumSize(0, 0);
+  const target = savedVizBounds;
+  if (target) {
+    mainWindow.setBounds(target);
+  } else {
+    mainWindow.setSize(VIZ_STAGE_WIDTH, VIZ_STAGE_HEIGHT);
+  }
+}
+
 function shrinkToMini(): void {
   if (!mainWindow) return;
 
+  if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+
   const bounds = mainWindow.getBounds();
+  if (vizActive) {
+    savedVizBounds = bounds;
+  } else if (!isMiniPlayer) {
+    savedNormalBounds = bounds;
+  }
   if (!isMiniPlayer) {
     savedBounds = bounds;
     isMiniPlayer = true;
   }
 
-  writeWindowPrefs({ miniPlayer: true, bounds: savedBounds ?? bounds });
+  persistWindowPrefs();
 
   // Must allow resizing and lower min height before shrinking (Windows enforces min size).
+  mainWindow.setMaximizable(false);
   mainWindow.setResizable(true);
   mainWindow.setMaximumSize(MINI_PLAYER_WIDTH, MINI_PLAYER_HEIGHT);
   mainWindow.setMinimumSize(MINI_PLAYER_WIDTH, MINI_PLAYER_HEIGHT);
@@ -474,18 +581,14 @@ function shrinkToMini(): void {
 function expandFromMini(): void {
   if (!mainWindow) return;
 
-  const restore = savedBounds;
   isMiniPlayer = false;
   savedBounds = null;
-  writeWindowPrefs({ miniPlayer: false, bounds: restore ?? undefined });
+  persistWindowPrefs();
 
-  mainWindow.setResizable(true);
-  mainWindow.setMinimumSize(MIN_WIDTH, MIN_HEIGHT);
-  mainWindow.setMaximumSize(0, 0);
-  if (restore) {
-    mainWindow.setBounds(restore);
+  if (vizActive) {
+    applyVizLayout();
   } else {
-    mainWindow.setSize(DEFAULT_WIDTH, DEFAULT_HEIGHT);
+    applyNormalLayout();
   }
 }
 
@@ -501,6 +604,33 @@ function applyMiniPlayer(enabled: boolean): boolean {
   return isMiniPlayer;
 }
 
+function applyVizStage(enabled: boolean): boolean {
+  if (!mainWindow) return vizActive;
+
+  if (enabled) {
+    if (vizActive) {
+      if (!isMiniPlayer) persistWindowPrefs();
+      return true;
+    }
+    if (!isMiniPlayer) {
+      savedNormalBounds = mainWindow.getBounds();
+    }
+    vizActive = true;
+    persistWindowPrefs();
+    if (!isMiniPlayer) applyVizLayout();
+    return true;
+  }
+
+  if (!vizActive) return false;
+  if (!isMiniPlayer) {
+    savedVizBounds = mainWindow.getBounds();
+  }
+  vizActive = false;
+  persistWindowPrefs();
+  if (!isMiniPlayer) applyNormalLayout();
+  return false;
+}
+
 ipcMain.handle("window:minimize", () => mainWindow?.minimize());
 ipcMain.handle("window:close", () => mainWindow?.close());
 ipcMain.handle("window:toggle-pin", () => {
@@ -513,6 +643,15 @@ ipcMain.handle("window:set-mini-player", (_e, enabled: boolean) =>
   applyMiniPlayer(enabled),
 );
 ipcMain.handle("window:get-mini-player", () => isMiniPlayer);
+ipcMain.handle("window:set-viz-stage", (_e, enabled: boolean) =>
+  applyVizStage(enabled),
+);
+ipcMain.handle("window:get-viz-stage", () => vizActive);
+ipcMain.handle("window:set-fullscreen", (_e, enabled: boolean) => {
+  if (!mainWindow) return false;
+  mainWindow.setFullScreen(!!enabled);
+  return mainWindow.isFullScreen();
+});
 ipcMain.handle("open:external", (_e, url: string) => shell.openExternal(url));
 
 ipcMain.on(

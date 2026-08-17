@@ -38,6 +38,18 @@ contextBridge.exposeInMainWorld("difm", {
   setMiniPlayer: (enabled: boolean) =>
     ipcRenderer.invoke("window:set-mini-player", enabled),
   getMiniPlayer: () => ipcRenderer.invoke("window:get-mini-player"),
+  setVizStage: (enabled: boolean) =>
+    ipcRenderer.invoke("window:set-viz-stage", enabled),
+  getVizStage: () => ipcRenderer.invoke("window:get-viz-stage"),
+  setFullscreen: (enabled: boolean) =>
+    ipcRenderer.invoke("window:set-fullscreen", enabled),
+  onFullscreenChanged: (handler: (enabled: boolean) => void) => {
+    const listener = (_event: unknown, enabled: boolean) => handler(enabled);
+    ipcRenderer.on("window:fullscreen-changed", listener);
+    return () => {
+      ipcRenderer.removeListener("window:fullscreen-changed", listener);
+    };
+  },
   openExternal: (url: string) => ipcRenderer.invoke("open:external", url),
   getListenStats: () => ipcRenderer.invoke("stats:get"),
   statsPlaybackStarted: (channelKey: string, channelName: string) =>
