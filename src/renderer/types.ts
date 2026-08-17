@@ -40,3 +40,12 @@ export interface ListenStatsFile {
   channels: Record<string, ChannelStats>;
   session: ActiveSession | null;
 }
+
+export interface FavoriteSong {
+  id: string;
+  title: string;
+  artist: string;
+  channelKey: string;
+  channelName: string;
+  savedAt: string;
+}

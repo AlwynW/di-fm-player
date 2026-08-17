@@ -5,6 +5,7 @@ import { Controls } from "./Controls";
 import { ChannelList } from "./ChannelList";
 import { ExplorePanel } from "./ExplorePanel";
 import { ChannelTabBar, type ChannelTab } from "./ChannelTabBar";
+import { SongsPanel } from "./SongsPanel";
 
 interface PlayerViewProps {
   channels: Channel[];
@@ -32,8 +33,10 @@ export function PlayerView({
       </div>
       {tab === "favorites" ? (
         <ChannelList channels={channels} nowPlaying={nowPlaying} />
-      ) : (
+      ) : tab === "explore" ? (
         <ExplorePanel channels={exploreChannels} nowPlaying={nowPlaying} />
+      ) : (
+        <SongsPanel channels={playableChannels} />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { Channel, NowPlayingMap } from "../types";
 import { usePlayer } from "../hooks/usePlayer";
+import { FavoriteTrackButton } from "./FavoriteTrackButton";
 import { FindTrackMenu } from "./FindTrackMenu";
 
 interface NowPlayingProps {
@@ -38,7 +39,14 @@ export function NowPlaying({ channels, nowPlaying }: NowPlayingProps) {
           </span>
         </div>
       </div>
-      <FindTrackMenu track={track} />
+      <div className="flex shrink-0 items-center self-center">
+        <FavoriteTrackButton
+          track={track}
+          channelKey={channel?.key ?? null}
+          channelName={channel?.name ?? null}
+        />
+        <FindTrackMenu track={track} />
+      </div>
     </div>
   );
 }

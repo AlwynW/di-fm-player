@@ -1,6 +1,6 @@
 import { SegmentedControl } from "./SegmentedControl";
 
-export type ChannelTab = "favorites" | "explore";
+export type ChannelTab = "favorites" | "explore" | "songs";
 
 interface ChannelTabBarProps {
   active: ChannelTab;
@@ -15,6 +15,7 @@ export function ChannelTabBar({ active, onChange }: ChannelTabBarProps) {
       options={[
         { value: "favorites", label: "Favorites" },
         { value: "explore", label: "Explore" },
+        { value: "songs", label: "Songs" },
       ]}
     />
   );

@@ -9,6 +9,7 @@ import { PlayerView } from "./components/Player";
 import { MiniPlayer } from "./components/MiniPlayer";
 import { ListenStatsView } from "./components/ListenStatsView";
 import { ToastProvider } from "./components/Toast";
+import { FindTrackMenuProvider } from "./components/FindTrackMenu";
 import { mergePlayableChannels } from "./lib/channels";
 import type { Channel } from "./types";
 
@@ -117,9 +118,11 @@ function AppContent() {
 export default function App() {
   return (
     <ToastProvider>
-      <MiniPlayerProvider>
-        <AppContent />
-      </MiniPlayerProvider>
+      <FindTrackMenuProvider>
+        <MiniPlayerProvider>
+          <AppContent />
+        </MiniPlayerProvider>
+      </FindTrackMenuProvider>
     </ToastProvider>
   );
 }

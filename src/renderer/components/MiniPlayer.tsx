@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { MiniPlayerFrostConfig } from "../config/miniPlayerFrost";
 import type { Channel, NowPlayingMap } from "../types";
 import { usePlayer } from "../hooks/usePlayer";
+import { FavoriteTrackButton } from "./FavoriteTrackButton";
 import { FindTrackMenu } from "./FindTrackMenu";
 import { MiniPlayerBanner } from "./MiniPlayerBanner";
 import { PlayStateIcon } from "./PlayStateIcon";
@@ -59,6 +60,11 @@ export function MiniPlayer({
           </div>
         </div>
         <div className="no-drag flex shrink-0 items-center gap-1">
+          <FavoriteTrackButton
+            track={track}
+            channelKey={channel?.key ?? null}
+            channelName={channel?.name ?? null}
+          />
           <FindTrackMenu track={track} compact />
           <button
             type="button"
