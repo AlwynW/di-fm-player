@@ -21,6 +21,8 @@ const APP_ID = "com.flamesproductions.difm-player-unofficial";
 // data lives in %APPDATA%/difm-player-unofficial instead of the default.
 app.setName("difm-player-unofficial");
 
+app.commandLine.appendSwitch("enable-unsafe-webgpu");
+
 let mainWindow: BrowserWindow | null = null;
 let isMiniPlayer = false;
 let vizActive = false;

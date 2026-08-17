@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { usePlayer } from "../hooks/usePlayer";
 import { vizEffects } from "../viz/effects";
 import { palettes } from "../viz/palettes";
-import { VisualizerCanvas } from "./VisualizerCanvas";
+import { VisualizerGpuCanvas } from "./VisualizerGpuCanvas";
 import { useVisualizer } from "./VisualizerProvider";
 
 export function VisualizerStage() {
@@ -52,12 +52,12 @@ export function VisualizerStage() {
           cyclePalette();
         }}
       >
-        <VisualizerCanvas
+        <VisualizerGpuCanvas
           mode={vizMode}
           palette={vizPalette}
           isPlaying={isPlaying}
           getFrame={getFrame}
-          className="absolute inset-0"
+          className="h-full w-full"
         />
       </div>
 
